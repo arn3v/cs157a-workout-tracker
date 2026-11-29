@@ -1,6 +1,6 @@
 # Boyce–Codd Normal Form (BCNF) Justification
 
-All six relations in `workout_tracker` satisfy Boyce–Codd Normal Form (BCNF): for every non-trivial functional dependency $X \to Y$ holding in a relation, $X$ is a superkey of that relation.
+All six relations in `workout_tracker` satisfy Boyce–Codd Normal Form (BCNF): for every non-trivial functional dependency `X → Y` holding in a relation, `X` is a superkey of that relation.
 
 ## Relations, Candidate Keys, and Functional Dependencies
 
