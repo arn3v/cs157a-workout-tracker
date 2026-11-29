@@ -1,0 +1,53 @@
+erDiagram
+    Users {
+        INT UserID PK "NOT NULL, AUTO_INCREMENT"
+        VARCHAR(100) Name "NOT NULL"
+        VARCHAR(255) Email UK "NOT NULL"
+        VARCHAR(255) PasswordHash "NOT NULL"
+    }
+
+    Programs {
+        INT ProgramID PK "NOT NULL, AUTO_INCREMENT"
+        VARCHAR(100) Name UK "NOT NULL"
+        INT DurationWeeks "NOT NULL, CHECK > 0"
+    }
+
+    Exercises {
+        INT ExerciseID PK "NOT NULL, AUTO_INCREMENT"
+        VARCHAR(100) Name UK "NOT NULL"
+        VARCHAR(50) MuscleGroup "NOT NULL"
+        VARCHAR(50) Equipment UK "NOT NULL"
+    }
+
+    Workouts {
+        INT WorkoutID PK "NOT NULL, AUTO_INCREMENT"
+        INT UserID FK "NOT NULL, RESTRICT/CASCADE"
+        INT ProgramID FK "NOT NULL, RESTRICT/CASCADE"
+        DATE Date "NOT NULL"
+        VARCHAR(255) Notes "NOT NULL"
+    }
+
+    Sets {
+        INT SetID PK "NOT NULL, AUTO_INCREMENT"
+        INT WorkoutID FK "NOT NULL, CASCADE/CASCADE"
+        INT ExerciseID FK "NOT NULL, RESTRICT/CASCADE"
+        INT SetNumber "NOT NULL, CHECK > 0"
+        DECIMAL(6_2) Weight "NOT NULL, CHECK >= 0"
+        INT Reps "NOT NULL, CHECK > 0"
+    }
+
+    PersonalRecords {
+        INT RecordID PK "NOT NULL, AUTO_INCREMENT"
+        INT UserID FK "NOT NULL, CASCADE/CASCADE"
+        INT ExerciseID FK "NOT NULL, RESTRICT/CASCADE"
+        DECIMAL(6_2) Weight "NOT NULL, CHECK >= 0"
+        INT Reps "NOT NULL, CHECK > 0"
+        DATE DateAchieved "NOT NULL"
+    }
+
+    Users ||--o{ Workouts : "logs (1:N)"
+    Programs ||--o{ Workouts : "structures (1:N)"
+    Workouts ||--o{ Sets : "contains (1:N)"
+    Exercises ||--o{ Sets : "performed in (1:N)"
+    Users ||--o{ PersonalRecords : "achieves (1:N)"
+    Exercises ||--o{ PersonalRecords : "measured for (1:N)"

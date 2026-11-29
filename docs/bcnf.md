@@ -1,0 +1,45 @@
+# Boyce–Codd Normal Form (BCNF) Justification
+
+All six relations in `workout_tracker` satisfy Boyce–Codd Normal Form (BCNF): for every non-trivial functional dependency $X \to Y$ holding in a relation, $X$ is a superkey of that relation.
+
+## Relations, Candidate Keys, and Functional Dependencies
+
+1. **`Users(UserID, Name, Email, PasswordHash)`**
+   - **Candidate Keys:** `{UserID}` (Primary Key), `{Email}` (`UNIQUE`)
+   - **Functional Dependencies:**
+     - `UserID -> Name, Email, PasswordHash`
+     - `Email -> UserID, Name, PasswordHash`
+   - **BCNF Check:** Every determinant (`UserID` and `Email`) is a candidate key (and therefore a superkey).
+
+2. **`Exercises(ExerciseID, Name, MuscleGroup, Equipment)`**
+   - **Candidate Keys:** `{ExerciseID}` (Primary Key), `{Name, Equipment}` (`UNIQUE`)
+   - **Functional Dependencies:**
+     - `ExerciseID -> Name, MuscleGroup, Equipment`
+     - `(Name, Equipment) -> ExerciseID, MuscleGroup`
+   - **BCNF Check:** Both determinants (`ExerciseID` and `(Name, Equipment)`) are superkeys. `MuscleGroup` and `Equipment` are stored once on `Exercises` rather than repeated on every set or personal record.
+
+3. **`Programs(ProgramID, Name, DurationWeeks)`**
+   - **Candidate Keys:** `{ProgramID}` (Primary Key), `{Name}` (`UNIQUE`)
+   - **Functional Dependencies:**
+     - `ProgramID -> Name, DurationWeeks`
+     - `Name -> ProgramID, DurationWeeks`
+   - **BCNF Check:** Every non-trivial left-hand side (`ProgramID`, `Name`) is a superkey. `Program.Name` and `DurationWeeks` are not duplicated on `Workouts`.
+
+4. **`Workouts(WorkoutID, UserID, ProgramID, Date, Notes)`**
+   - **Candidate Keys:** `{WorkoutID}` (Primary Key)
+   - **Functional Dependencies:**
+     - `WorkoutID -> UserID, ProgramID, Date, Notes`
+   - **BCNF Check:** `WorkoutID` is the sole non-trivial determinant and is the primary key. User names and program names are referenced via foreign keys rather than stored on `Workouts`.
+
+5. **`Sets(SetID, WorkoutID, ExerciseID, SetNumber, Weight, Reps)`**
+   - **Candidate Keys:** `{SetID}` (Primary Key), `{WorkoutID, ExerciseID, SetNumber}` (`UNIQUE`)
+   - **Functional Dependencies:**
+     - `SetID -> WorkoutID, ExerciseID, SetNumber, Weight, Reps`
+     - `(WorkoutID, ExerciseID, SetNumber) -> SetID, Weight, Reps`
+   - **BCNF Check:** Both `SetID` and `(WorkoutID, ExerciseID, SetNumber)` are candidate keys (superkeys). Because muscle group and equipment depend on `ExerciseID` (not on `SetID`), keeping them on `Exercises` eliminates partial and transitive dependencies.
+
+6. **`PersonalRecords(RecordID, UserID, ExerciseID, Weight, Reps, DateAchieved)`**
+   - **Candidate Keys:** `{RecordID}` (Primary Key)
+   - **Functional Dependencies:**
+     - `RecordID -> UserID, ExerciseID, Weight, Reps, DateAchieved`
+   - **BCNF Check:** `RecordID` uniquely identifies each historical PR milestone and is the sole non-trivial determinant, so every determinant is a superkey. Note that `(UserID, ExerciseID)` is intentionally *not* unique because `PersonalRecords` retains chronological PR history rather than overwriting a single row.
