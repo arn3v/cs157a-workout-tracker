@@ -1,11 +1,54 @@
 # Test and Validation Log
 
-## Phase 3 — Seed Verification and SQL Query Execution
+## 1. Automated Pytest Suite (Phase 6)
 
 - **Date:** 2026-11-28
-- **Environment:** Docker `mysql:8.0` container (`workout_tracker_mysql`), `mysql-connector-python` / `mysql` CLI
+- **Environment:** macOS (arm64), Python 3.12.14 (`.venv`), `pytest 8.4.2`, `mysql-connector-python 9.7.0`, Docker `mysql:8.0` (`workout_tracker_mysql`)
+- **Command:** `python -m pytest -v`
+- **Result:** **20 passed, 0 failed** (2.14s)
+
+| Test Case | File | Purpose | Status |
+| --- | --- | --- | --- |
+| `test_unauthenticated_redirect_to_login` | `tests/test_app_routes.py` | Session guard redirects unauthenticated requests to `/login` | PASS |
+| `test_full_demo_flow_through_flask_ui` | `tests/test_app_routes.py` | End-to-end UI flow: login, dashboard SELECT, exercise filter/CRUD, FK error handling, workout log + PR banner, edit set, delete workout & verify, custom search | PASS |
+| `test_cross_user_isolation_in_routes` | `tests/test_app_routes.py` | Maya (`UserID=2`) cannot view or delete Alex's (`UserID=1`) Workout #1 via HTTP | PASS |
+| `test_unreachable_mysql_renders_clean_503_error` | `tests/test_app_routes.py` | Unreachable MySQL renders HTTP 503 error template without stack trace | PASS |
+| `test_database_connectivity` | `tests/test_dao_layer.py` | Direct `mysql-connector-python` `SELECT 1` succeeds | PASS |
+| `test_connection_error_handling` | `tests/test_dao_layer.py` | Bad port raises `DatabaseConnectionError` cleanly | PASS |
+| `test_user_auth_and_crud_lifecycle` | `tests/test_dao_layer.py` | Register, PBKDF2 login, duplicate email `DatabaseConstraintError`, profile update, delete | PASS |
+| `test_exercises_crud_search_filter_sort_and_restrict` | `tests/test_dao_layer.py` | Exercise CRUD, search/filter/sort, and FK `RESTRICT` on referenced exercise | PASS |
+| `test_programs_crud_and_restrict` | `tests/test_dao_layer.py` | Program CRUD and FK `RESTRICT` on referenced program | PASS |
+| `test_pr_comparison_rule` | `tests/test_dao_layer.py` | PR comparison rule (`Weight > best`, or `Weight == best` and `Reps > best`) | PASS |
+| `test_transactional_workout_rollback_on_bad_set` | `tests/test_dao_layer.py` | Failed child set rolls back workout header atomically | PASS |
+| `test_workout_sets_pr_crud_and_cascade_delete` | `tests/test_dao_layer.py` | Workout + sets + auto PR + edit + delete + `ON DELETE CASCADE` | PASS |
+| `test_cross_user_isolation` | `tests/test_dao_layer.py` | `NotFoundError` enforced when User 2 queries/modifies User 1 data | PASS |
+| `test_reports_and_custom_search` | `tests/test_dao_layer.py` | Weekly volume, PR history, monthly counts, program filter, custom search, neglected exercises | PASS |
+| `test_validation_rejects_invalid_inputs` | `tests/test_dao_layer.py` | Rejects malformed date, blank notes, `reps <= 0` | PASS |
+| `test_schema_has_no_nullable_columns` | `tests/test_seed_and_security.py` | `INFORMATION_SCHEMA` confirms `IS_NULLABLE = 'YES'` count is 0 across all 6 tables | PASS |
+| `test_seed_row_counts_at_least_fifteen_per_table` | `tests/test_seed_and_security.py` | Confirms `COUNT(*) >= 15` across all 6 tables | PASS |
+| `test_seed_data_contains_zero_nulls_across_all_columns` | `tests/test_seed_and_security.py` | Queries every column of all 6 tables for `IS NULL`; confirms 0 | PASS |
+| `test_personal_records_direct_crud` | `tests/test_seed_and_security.py` | Exercises `SELECT`, `INSERT`, `UPDATE`, `DELETE` directly on `PersonalRecords` | PASS |
+| `test_sql_injection_payloads_are_neutralized` | `tests/test_seed_and_security.py` | Parameterized queries treat `' OR '1'='1` and `; DROP TABLE` payloads as literal text | PASS |
+
+---
+
+## 2. Live Docker Compose & Error Resilience Verification
+
+- **Startup command:** `docker compose down -v && docker compose up --build -d`
+- **Health check (`GET http://127.0.0.1:5050/health`):** `200 OK` with `{"database": true, "status": "ok"}`
+- **Full Demo Flow (2 consecutive runs):** Login -> Dashboard -> Exercises filter -> Log Workout (`Back Squat` 275 lb x 3, PR banner triggered) -> Edit Set (`280.00 lb` / `290.00 lb`) -> Delete Workout & verify removal -> Custom Search (`/reports`) -> Logout. Both runs completed without error.
+- **Database Stop Failure Test:**
+  - Command: `docker compose stop mysql` followed by `POST http://127.0.0.1:5050/login`
+  - Observed HTTP status: `503`
+  - Observed UI output: `"Cannot Reach MySQL Server — Unable to connect to the MySQL database server. Verify MySQL is running and your .env connection settings are correct."`
+  - Recovery: `docker compose start mysql` restored normal HTTP `200` operation immediately.
+
+---
+
+## 3. Seed Data Audit & SQL Query Outputs (Phase 3)
+
 - **Command:** `docker exec -i workout_tracker_mysql mysql -u workout_app -pworkout_pass_dev workout_tracker < db/queries.sql`
-- **Result:** Exit code 0 (all queries succeeded)
+- **Result:** Exit code 0
 
 ### Row Counts & Zero-NULL Verification
 
