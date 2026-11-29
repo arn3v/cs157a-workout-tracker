@@ -13,6 +13,7 @@ COPY src ./src
 COPY lib ./lib
 COPY db ./db
 COPY scripts ./scripts
+COPY tests ./tests
 
 EXPOSE 5000
 
