@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Log Workout{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Log New Workout</h1>
+  <a href="{{ url_for('workouts.list_workouts') }}" class="btn btn-outline-secondary btn-sm">Back to History</a>
+</div>
+
+<form method="post" action="{{ url_for('workouts.new_workout') }}">
+  <div class="card mb-4">
+    <div class="card-header">Session Details</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label for="date" class="form-label">Date</label>
+          <input type="date" class="form-control" id="date" name="date" value="{{ form_data.date }}" required>
+        </div>
+        <div class="col-md-4">
+          <label for="program_id" class="form-label">Training Program</label>
+          <select class="form-select" id="program_id" name="program_id" required>
+            {% for p in programs %}
+            <option value="{{ p.ProgramID }}" {% if form_data.program_id == p.ProgramID %}selected{% endif %}>{{ p.Name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label for="notes" class="form-label">Session Notes (required)</label>
+          <input type="text" class="form-control" id="notes" name="notes" value="{{ form_data.notes }}" maxlength="255" required placeholder="e.g., Heavy squat progression, strong lockouts">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>Logged Sets</span>
+      <span class="small text-muted">PRs are detected automatically on save</span>
+    </div>
+    <div class="card-body">
+      <div id="set-rows-container">
+        {% for row in form_data.rows %}
+        <div class="row g-2 align-items-end mb-3 set-row">
+          <div class="col-auto d-flex align-items-center pb-2">
+            <span class="badge bg-secondary set-row-index">#{{ loop.index }}</span>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small mb-1">Exercise</label>
+            <select class="form-select" name="exercise_id[]" required>
+              <option value="">Select exercise...</option>
+              {% for ex in exercises %}
+              <option value="{{ ex.ExerciseID }}" {% if row.exercise_id|string == ex.ExerciseID|string %}selected{% endif %}>
+                {{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small mb-1">Weight (lb)</label>
+            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" name="weight[]" value="{{ row.weight }}" required placeholder="0 for bodyweight">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small mb-1">Reps</label>
+            <input type="number" min="1" max="500" class="form-control" name="reps[]" value="{{ row.reps }}" required placeholder="e.g., 5">
+          </div>
+          <div class="col-md-1">
+            <button type="button" class="btn btn-outline-danger w-100 remove-set-row-btn" title="Remove set row">&times;</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="button" id="add-set-row-btn" class="btn btn-outline-primary">+ Add Set Row</button>
+        <button type="submit" class="btn btn-success ms-auto">Save Workout</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<template id="set-row-template">
+  <div class="row g-2 align-items-end mb-3 set-row">
+    <div class="col-auto d-flex align-items-center pb-2">
+      <span class="badge bg-secondary set-row-index">#</span>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label small mb-1">Exercise</label>
+      <select class="form-select" name="exercise_id[]" required>
+        <option value="">Select exercise...</option>
+        {% for ex in exercises %}
+        <option value="{{ ex.ExerciseID }}">{{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small mb-1">Weight (lb)</label>
+      <input type="number" step="0.25" min="0" max="9999.99" class="form-control" name="weight[]" required placeholder="0 for bodyweight">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small mb-1">Reps</label>
+      <input type="number" min="1" max="500" class="form-control" name="reps[]" required placeholder="e.g., 5">
+    </div>
+    <div class="col-md-1">
+      <button type="button" class="btn btn-outline-danger w-100 remove-set-row-btn" title="Remove set row">&times;</button>
+    </div>
+  </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/workout_form.js') }}"></script>
+{% endblock %}

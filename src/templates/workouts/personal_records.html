@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Personal Records{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Personal Records</h1>
+  <span class="small text-muted">PRs record automatically when a set beats prior Weight or Reps at equal Weight.</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-header">Current Best PR per Exercise</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Exercise</th>
+              <th>Muscle Group</th>
+              <th>Best Weight</th>
+              <th>Reps</th>
+              <th>Date Achieved</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pr in current_prs %}
+            <tr>
+              <td>
+                <a href="{{ url_for('workouts.personal_records', exercise_id=pr.ExerciseID) }}">
+                  <strong>{{ pr.ExerciseName }}</strong>
+                </a>
+              </td>
+              <td>{{ pr.MuscleGroup }}</td>
+              <td>{{ pr.Weight }} lb</td>
+              <td>{{ pr.Reps }}</td>
+              <td>{{ pr.DateAchieved }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="text-center text-muted py-4">No personal records logged yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>PR Progression History</span>
+        <form method="get" action="{{ url_for('workouts.personal_records') }}" class="d-flex gap-2">
+          <select name="exercise_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for ex in exercises %}
+            <option value="{{ ex.ExerciseID }}" {% if selected_exercise_id == ex.ExerciseID %}selected{% endif %}>{{ ex.Name }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-outline-primary">View</button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Record ID</th>
+              <th>Exercise</th>
+              <th>Weight (lb)</th>
+              <th>Reps</th>
+              <th>Date</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in pr_history %}
+            <tr>
+              <td class="text-muted">#{{ row.RecordID }}</td>
+              <td>{{ row.ExerciseName }}</td>
+              <td><strong>{{ row.Weight }}</strong></td>
+              <td>{{ row.Reps }}</td>
+              <td>{{ row.DateAchieved }}</td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('workouts.delete_personal_record', record_id=row.RecordID) }}" onsubmit="return confirm('Delete PR #{{ row.RecordID }}?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" class="text-center text-muted py-4">No PR history for this exercise yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Record Historical PR Manually</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('workouts.personal_records') }}">
+          <div class="mb-3">
+            <label for="pr_ex" class="form-label">Exercise</label>
+            <select class="form-select" id="pr_ex" name="exercise_id" required>
+              {% for ex in exercises %}
+              <option value="{{ ex.ExerciseID }}" {% if selected_exercise_id == ex.ExerciseID %}selected{% endif %}>{{ ex.Name }} ({{ ex.Equipment }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="pr_weight" class="form-label">Weight (lb)</label>
+            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="pr_weight" name="weight" required>
+          </div>
+          <div class="mb-3">
+            <label for="pr_reps" class="form-label">Reps</label>
+            <input type="number" min="1" max="500" class="form-control" id="pr_reps" name="reps" required>
+          </div>
+          <div class="mb-3">
+            <label for="pr_date" class="form-label">Date Achieved</label>
+            <input type="date" class="form-control" id="pr_date" name="date_achieved" value="{{ today }}" required>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary">Save PR Milestone</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

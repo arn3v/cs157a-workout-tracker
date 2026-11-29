@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Database Connection Error{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card border-danger">
+      <div class="card-header bg-danger text-white">
+        Database Unavailable
+      </div>
+      <div class="card-body">
+        <h1 class="h4 text-danger mb-3">Cannot Reach MySQL Server</h1>
+        <p class="lead mb-3">{{ error_message }}</p>
+        <p class="text-muted mb-4">
+          If you are running with Docker Compose, start the database with
+          <code>docker compose up -d mysql</code> and refresh this page.
+        </p>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('main.index') }}" class="btn btn-primary">Retry Connection</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary">Back to Login</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+:root {
+  --wt-bg: #f6f8fb;
+  --wt-surface: #ffffff;
+  --wt-navy: #0f2942;
+  --wt-accent: #1d4ed8;
+  --wt-border: #d0d7e2;
+  --wt-text: #111827;
+  --wt-muted: #4b5563;
+}
+
+body {
+  background-color: var(--wt-bg);
+  color: var(--wt-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.navbar-wt {
+  background-color: var(--wt-navy);
+}
+
+.navbar-wt .nav-link {
+  color: #e2e8f0;
+  font-weight: 500;
+}
+
+.navbar-wt .nav-link:hover,
+.navbar-wt .nav-link:focus,
+.navbar-wt .nav-link.active {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.card {
+  border-color: var(--wt-border);
+  box-shadow: 0 1px 2px rgba(15, 41, 66, 0.05);
+}
+
+.card-header {
+  background-color: #f8fafc;
+  border-bottom-color: var(--wt-border);
+  font-weight: 600;
+}
+
+.table thead th {
+  background-color: #eef2f7;
+  color: var(--wt-navy);
+  font-weight: 600;
+  border-bottom: 2px solid var(--wt-border);
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--wt-navy);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.sql-preview {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  font-size: 0.85rem;
+  overflow-x: auto;
+}

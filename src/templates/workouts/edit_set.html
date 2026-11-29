@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Edit Set{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <h1 class="h3 mb-3">Edit Set #{{ set_row.SetID }} (Workout #{{ set_row.WorkoutID }})</h1>
+    <div class="card">
+      <div class="card-body">
+        <form method="post" action="{{ url_for('workouts.edit_set', set_id=set_row.SetID) }}">
+          <div class="mb-3">
+            <label for="exercise_id" class="form-label">Exercise</label>
+            <select class="form-select" id="exercise_id" name="exercise_id" required>
+              {% for ex in exercises %}
+              <option value="{{ ex.ExerciseID }}" {% if set_row.ExerciseID == ex.ExerciseID %}selected{% endif %}>
+                {{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="set_number" class="form-label">Set Number</label>
+            <input type="number" class="form-control" id="set_number" name="set_number" min="1" value="{{ set_row.SetNumber }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="weight" class="form-label">Weight (lb)</label>
+            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="weight" name="weight" value="{{ set_row.Weight }}" required>
+          </div>
+          <div class="mb-3">
+            <label for="reps" class="form-label">Reps</label>
+            <input type="number" min="1" max="500" class="form-control" id="reps" name="reps" value="{{ set_row.Reps }}" required>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Save Set</button>
+            <a href="{{ url_for('workouts.detail', workout_id=set_row.WorkoutID) }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

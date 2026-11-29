@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Edit Exercise{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <h1 class="h3 mb-3">Edit Exercise #{{ exercise.ExerciseID }}</h1>
+    <div class="card">
+      <div class="card-body">
+        <form method="post" action="{{ url_for('exercises.edit', exercise_id=exercise.ExerciseID) }}">
+          <div class="mb-3">
+            <label for="name" class="form-label">Name</label>
+            <input type="text" class="form-control" id="name" name="name" value="{{ exercise.Name }}" maxlength="100" required>
+          </div>
+          <div class="mb-3">
+            <label for="muscle_group" class="form-label">Muscle Group</label>
+            <input type="text" class="form-control" id="muscle_group" name="muscle_group" value="{{ exercise.MuscleGroup }}" maxlength="50" required>
+          </div>
+          <div class="mb-3">
+            <label for="equipment" class="form-label">Equipment</label>
+            <input type="text" class="form-control" id="equipment" name="equipment" value="{{ exercise.Equipment }}" maxlength="50" required>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{{ url_for('exercises.index') }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

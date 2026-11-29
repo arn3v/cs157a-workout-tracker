@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Programs{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Training Programs</h1>
+  <span class="badge bg-secondary">{{ programs | length }} programs</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Program Name</th>
+              <th>Duration (Weeks)</th>
+              <th>Your Logged Workouts</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for prog in programs %}
+            <tr>
+              <td class="text-muted">{{ prog.ProgramID }}</td>
+              <td><strong>{{ prog.Name }}</strong></td>
+              <td>{{ prog.DurationWeeks }}</td>
+              <td>
+                <a href="{{ url_for('workouts.list_workouts', program_id=prog.ProgramID) }}">
+                  {{ prog.LoggedWorkouts }} session(s)
+                </a>
+              </td>
+              <td class="text-end text-nowrap">
+                <a href="{{ url_for('programs.edit', program_id=prog.ProgramID) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form method="post" action="{{ url_for('programs.delete', program_id=prog.ProgramID) }}" class="d-inline" onsubmit="return confirm('Delete program {{ prog.Name }}?');">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Create Training Program</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('programs.index') }}">
+          <div class="mb-3">
+            <label for="prog_name" class="form-label">Program Name</label>
+            <input type="text" class="form-control" id="prog_name" name="name" maxlength="100" required placeholder="e.g., Spring Hypertrophy Block">
+          </div>
+          <div class="mb-3">
+            <label for="duration_weeks" class="form-label">Duration (Weeks)</label>
+            <input type="number" class="form-control" id="duration_weeks" name="duration_weeks" min="1" max="104" value="8" required>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary">Create Program</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
