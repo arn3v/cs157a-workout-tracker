@@ -14,9 +14,9 @@ erDiagram
 
     Exercises {
         INT ExerciseID PK "NOT NULL, AUTO_INCREMENT"
-        VARCHAR(100) Name UK "NOT NULL"
+        VARCHAR(100) Name "NOT NULL, composite UNIQUE (Name, Equipment)"
         VARCHAR(50) MuscleGroup "NOT NULL"
-        VARCHAR(50) Equipment UK "NOT NULL"
+        VARCHAR(50) Equipment "NOT NULL, composite UNIQUE (Name, Equipment)"
     }
 
     Workouts {
@@ -29,9 +29,9 @@ erDiagram
 
     Sets {
         INT SetID PK "NOT NULL, AUTO_INCREMENT"
-        INT WorkoutID FK "NOT NULL, CASCADE/CASCADE"
-        INT ExerciseID FK "NOT NULL, RESTRICT/CASCADE"
-        INT SetNumber "NOT NULL, CHECK > 0"
+        INT WorkoutID FK "NOT NULL, composite UNIQUE (WorkoutID, ExerciseID, SetNumber), CASCADE"
+        INT ExerciseID FK "NOT NULL, composite UNIQUE (WorkoutID, ExerciseID, SetNumber), RESTRICT"
+        INT SetNumber "NOT NULL, composite UNIQUE (WorkoutID, ExerciseID, SetNumber), CHECK > 0"
         DECIMAL(6_2) Weight "NOT NULL, CHECK >= 0"
         INT Reps "NOT NULL, CHECK > 0"
     }
