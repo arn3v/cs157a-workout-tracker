@@ -24,7 +24,7 @@
   <div class="col-md-4">
     <div class="card h-100">
       <div class="card-body">
-        <div class="text-muted small">Exercises with Personal Records</div>
+        <div class="text-muted small">Exercises with a PR</div>
         <div class="stat-value">{{ current_prs | length }}</div>
       </div>
     </div>
@@ -32,7 +32,7 @@
   <div class="col-md-4">
     <div class="card h-100">
       <div class="card-body">
-        <div class="text-muted small">Active Training Months</div>
+        <div class="text-muted small">Months Trained</div>
         <div class="stat-value">{{ monthly_counts | length }}</div>
       </div>
     </div>
@@ -84,7 +84,7 @@
   <div class="col-lg-5">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Current Best Personal Records</span>
+        <span>Current Best PRs</span>
         <a href="{{ url_for('workouts.personal_records') }}" class="btn btn-sm btn-outline-primary">PR History</a>
       </div>
       <div class="table-responsive">
