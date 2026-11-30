@@ -43,3 +43,9 @@ All six relations in `workout_tracker` satisfy Boyce–Codd Normal Form (BCNF): 
    - **Functional Dependencies:**
      - `RecordID -> UserID, ExerciseID, Weight, Reps, DateAchieved`
    - **BCNF Check:** `RecordID` uniquely identifies each historical PR milestone and is the sole non-trivial determinant, so every determinant is a superkey. Note that `(UserID, ExerciseID)` is intentionally *not* unique because `PersonalRecords` retains chronological PR history rather than overwriting a single row.
+
+## Review Notes (ER Diagram vs. Schema)
+
+Checked `docs/er-diagram.mmd` and this document against `db/create_schema.sql`:
+
+- **Exercises composite key:** The ER diagram tags both `Name` and `Equipment` with `UK`, but the schema defines a single composite constraint `UNIQUE (Name, Equipment)`. Each column alone is *not* unique (for example, the schema allows a `Bench Press` row for both `Barbell` and `Dumbbell`), so the candidate key is `{Name, Equipment}`, as listed above.
