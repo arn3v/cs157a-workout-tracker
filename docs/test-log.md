@@ -80,3 +80,15 @@
 4. **Workouts in Program 5 (`Powerbuilding Foundation`):** 5 sessions returned with set counts and session tonnage (`4410.00`, `3710.00`, `2800.00`, `2540.00`, `1200.00`).
 5. **Custom Search (Sets >= 200 lb, `2026-10-01` to `2026-11-30`):** 13 sets returned (Leg Press `360.00 x 8`, Deadlift `295.00 x 3`, Squat `265.00 x 3`, etc.).
 6. **Transactional CRUD Demo:** `INSERT` Workout + Set -> `SELECT` -> `UPDATE` Set (`275.00 x 3` to `280.00 x 4`) -> `DELETE` Workout (cascade) -> `ROLLBACK` verified `0` leftover rows.
+
+---
+
+## 4. Post-Review Rebuild & Verification (2026-11-30)
+
+- **Date:** 2026-11-30
+- **Trigger:** Integrated Sujan's dashboard/workout-form UI improvements and BCNF/ER diagram review notes, plus composite-key clarifications in `docs/er-diagram.mmd` and `docs/bcnf.md`.
+- **Docker Rebuild:** `docker compose up --build -d` + `./scripts/init_db.sh` (`workout_tracker_mysql` healthy, `workout_tracker_app` serving `http://127.0.0.1:5050`).
+- **Live UI Verification:** Confirmed updated dashboard labels (`"Exercises with a PR"`, `"Months Trained"`, `"Current Best PRs"`, volume tooltip) and `/workouts/new` helper text (`Ad-hoc Training`, PR rule hint, bodyweight placeholder) render via HTTP.
+- **Container Pytest:** `docker compose exec -T app python -m pytest -q` -> **20 passed in 1.87s**.
+- **Host Pytest:** `.venv/bin/python -m pytest -q` -> **20 passed in 1.85s**.
+- **Query Script Check:** `db/queries.sql` exited with code 0.
