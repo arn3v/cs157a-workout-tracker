@@ -1,0 +1,811 @@
+/* Exercise library + training programs (list and edit pages) */
+
+/* --------------------------------------------------------------------------
+   Layout: content column + sticky add panel
+   -------------------------------------------------------------------------- */
+
+.lib-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 28px;
+  align-items: start;
+}
+
+.lib-main {
+  min-width: 0;
+}
+
+.lib-side {
+  position: sticky;
+  top: calc(var(--wt-topbar-h) + 20px);
+}
+
+/* --------------------------------------------------------------------------
+   Toolbar: search + pill controls
+   -------------------------------------------------------------------------- */
+
+.lib-toolbar {
+  margin-bottom: 16px;
+  flex-wrap: nowrap;
+}
+
+.lib-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 260px;
+  min-width: 0;
+  height: 42px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--wt-line-strong);
+  border-radius: 999px;
+  background: var(--wt-surface);
+  color: var(--wt-muted);
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lib-search:focus-within {
+  border-color: var(--wt-lime);
+  box-shadow: 0 0 0 3px rgba(220, 248, 150, 0.12);
+}
+
+.lib-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--wt-text);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.lib-search input::placeholder {
+  color: var(--wt-dim);
+}
+
+.lib-search input:focus-visible {
+  outline: 0;
+}
+
+.lib-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.lib-pill-select.form-select {
+  width: auto;
+  height: 42px;
+  padding: 0 2.1rem 0 1rem;
+  border-radius: 999px;
+  background-color: var(--wt-surface);
+  background-position: right 0.85rem center;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.lib-pill-select.form-select:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.lib-apply.btn {
+  height: 42px;
+  border-radius: 999px;
+  --bs-btn-padding-x: 1rem;
+}
+
+/* Muscle group chip row */
+.lib-chiprow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.lib-groups {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+
+.lib-groups::-webkit-scrollbar {
+  display: none;
+}
+
+.lib-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--wt-line-strong);
+  border-radius: 999px;
+  color: var(--wt-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.lib-group:hover {
+  border-color: var(--wt-lime);
+  color: var(--wt-text);
+}
+
+.lib-group .wt-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.lib-group-count {
+  color: var(--wt-dim);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.lib-group.is-active {
+  border-color: var(--wt-lime);
+  background: var(--wt-lime);
+  color: var(--wt-ink);
+  box-shadow: 0 6px 20px -8px rgba(220, 248, 150, 0.55);
+}
+
+.lib-group.is-active .lib-group-count {
+  color: rgba(14, 19, 12, 0.6);
+}
+
+.lib-group.is-active .wt-dot {
+  background: var(--wt-ink);
+}
+
+.lib-jump {
+  display: none;
+}
+
+/* Result status line */
+.lib-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  margin-bottom: 18px;
+}
+
+.lib-status-note {
+  font-size: 0.82rem;
+}
+
+.lib-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.28rem 0.55rem 0.28rem 0.7rem;
+  border: 1px solid var(--wt-line-strong);
+  border-radius: 999px;
+  color: var(--wt-text);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.lib-filter-tag .wt-icon {
+  color: var(--wt-muted);
+}
+
+.lib-filter-tag:hover {
+  border-color: var(--wt-danger);
+  color: var(--wt-danger);
+}
+
+.lib-filter-tag:hover .wt-icon {
+  color: inherit;
+}
+
+.lib-clear {
+  margin-left: 4px;
+  color: var(--wt-lime);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.lib-clear:hover {
+  color: #ecffbf;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Exercise cards
+   -------------------------------------------------------------------------- */
+
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(206px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lib-ex {
+  display: flex;
+  flex-direction: column;
+  min-height: 168px;
+  padding: 16px 16px 15px;
+  border: 1px solid var(--wt-line);
+  border-radius: 20px;
+  background: var(--wt-surface);
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lib-ex:hover,
+.lib-ex:focus-within {
+  transform: translateY(-3px);
+  border-color: rgba(220, 248, 150, 0.55);
+  background: var(--wt-surface-2);
+  box-shadow: 0 16px 30px -22px rgba(0, 0, 0, 0.9);
+}
+
+.lib-ex-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.lib-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.lib-actions form {
+  margin: 0;
+}
+
+.lib-actions .wt-icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.lib-ex-name {
+  display: -webkit-box;
+  margin: 0 0 auto;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.lib-ex-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  min-width: 0;
+}
+
+.lib-ex-equip {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wt-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lib-ex-id {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--wt-muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.lib-empty {
+  padding: 28px 20px 32px;
+}
+
+/* --------------------------------------------------------------------------
+   Add / edit forms
+   -------------------------------------------------------------------------- */
+
+.lib-form-card {
+  padding: 1.35rem;
+}
+
+.lib-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lib-form .btn-primary {
+  margin-top: 4px;
+}
+
+.lib-form-note {
+  margin: 14px 0 0;
+  color: var(--wt-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.lib-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Number input with a trailing unit */
+.lib-unit-input {
+  position: relative;
+}
+
+.lib-unit-input .form-control {
+  padding-right: 4.2rem;
+}
+
+.lib-unit-input > span {
+  position: absolute;
+  top: 50%;
+  right: 0.95rem;
+  transform: translateY(-50%);
+  color: var(--wt-muted);
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+
+/* Focused edit panel */
+.lib-edit {
+  max-width: 540px;
+  margin: 12px auto 0;
+}
+
+.lib-edit-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  color: var(--wt-muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.lib-edit-back:hover {
+  color: var(--wt-lime);
+}
+
+.lib-edit-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.lib-edit-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--wt-line);
+}
+
+.lib-edit-head .wt-icon-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
+}
+
+.lib-edit-title {
+  margin: 4px 0 6px;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.lib-edit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--wt-muted);
+  font-size: 0.82rem;
+}
+
+.lib-edit-body {
+  padding: 22px 24px 24px;
+}
+
+.lib-edit-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.lib-edit-actions .btn {
+  flex: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Program cards
+   -------------------------------------------------------------------------- */
+
+.prog-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prog-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 232px;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--wt-line);
+  border-radius: var(--wt-radius-lg);
+  background: var(--wt-surface);
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.prog-card:not(.wt-card--lime):not(.wt-card--mint):hover,
+.prog-card:not(.wt-card--lime):not(.wt-card--mint):focus-within {
+  transform: translateY(-3px);
+  border-color: rgba(220, 248, 150, 0.55);
+  background: var(--wt-surface-2);
+}
+
+.prog-card.wt-card--lime,
+.prog-card.wt-card--mint {
+  border: 0;
+  padding: 21px 21px 19px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.prog-card.wt-card--lime:hover,
+.prog-card.wt-card--mint:hover,
+.prog-card.wt-card--lime:focus-within,
+.prog-card.wt-card--mint:focus-within {
+  transform: translateY(-3px);
+}
+
+.prog-card.wt-card--lime:hover { box-shadow: 0 18px 36px -20px rgba(220, 248, 150, 0.55); }
+.prog-card.wt-card--mint:hover { box-shadow: 0 18px 36px -20px rgba(61, 242, 177, 0.5); }
+
+.prog-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.prog-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.prog-name {
+  display: -webkit-box;
+  margin: 10px 0 0;
+  overflow: hidden;
+  font-size: 1.08rem;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.prog-weeks {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.prog-weeks .wt-stat-value {
+  font-size: 2.6rem;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.prog-meter {
+  margin-top: 12px;
+  height: 6px;
+}
+
+.prog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 0.82rem;
+}
+
+.prog-sessions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--wt-lime);
+  font-weight: 500;
+}
+
+.prog-sessions:hover {
+  color: #ecffbf;
+}
+
+.prog-scale {
+  color: var(--wt-muted);
+}
+
+/* Ink-toned controls on solid accent cards */
+.prog-card.wt-card--lime .prog-sessions,
+.prog-card.wt-card--mint .prog-sessions {
+  color: var(--wt-ink);
+  font-weight: 600;
+}
+
+.prog-card.wt-card--lime .prog-sessions:hover,
+.prog-card.wt-card--mint .prog-sessions:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prog-card.wt-card--lime .prog-scale,
+.prog-card.wt-card--mint .prog-scale {
+  color: rgba(14, 19, 12, 0.62);
+}
+
+.lib-ink-btn.wt-icon-btn {
+  border-color: rgba(14, 19, 12, 0.28);
+  color: var(--wt-ink);
+}
+
+.lib-ink-btn.wt-icon-btn:hover {
+  border-color: var(--wt-ink);
+  background: var(--wt-ink);
+  color: var(--wt-lime);
+}
+
+.wt-card--mint .lib-ink-btn.wt-icon-btn:hover {
+  color: var(--wt-mint);
+}
+
+.lib-ink-btn.wt-icon-btn--danger:hover {
+  color: var(--wt-danger);
+}
+
+.lib-ink-btn.wt-icon-btn:focus-visible {
+  outline-color: var(--wt-ink);
+}
+
+.prog-meter--ink {
+  background: rgba(14, 19, 12, 0.14);
+}
+
+.prog-meter--ink > span {
+  background: var(--wt-ink);
+}
+
+.prog-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1279.98px) {
+  .lib-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lib-side {
+    position: static;
+    max-width: 640px;
+  }
+
+  .lib-jump {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .prog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 991.98px) {
+  .lib-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .lib-search {
+    flex-basis: 100%;
+  }
+
+  .lib-controls {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .lib-pill-select.form-select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .lib-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .lib-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 6px;
+  }
+
+  .lib-pill-select.form-select {
+    height: 38px;
+    padding: 0 1.6rem 0 0.75rem;
+    background-position: right 0.55rem center;
+    font-size: 0.78rem;
+  }
+
+  .lib-apply.btn {
+    height: 38px;
+    --bs-btn-padding-x: 0.7rem;
+  }
+
+  .lib-apply span {
+    display: none;
+  }
+
+  .lib-grid,
+  .prog-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .lib-ex {
+    min-height: 0;
+  }
+
+  .prog-card {
+    min-height: 0;
+  }
+
+  .lib-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lib-edit-head,
+  .lib-edit-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+/* Phones: exercise cards collapse into compact rows */
+@media (max-width: 575.98px) {
+  .lib-ex {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "tile name actions" "tile meta actions";
+    column-gap: 12px;
+    row-gap: 4px;
+    align-items: center;
+    padding: 12px 12px 12px 12px;
+    border-radius: 18px;
+  }
+
+  .lib-ex-top {
+    display: contents;
+  }
+
+  .lib-ex-top > .wt-icon-tile {
+    grid-area: tile;
+  }
+
+  .lib-actions {
+    grid-area: actions;
+  }
+
+  .lib-ex-name {
+    grid-area: name;
+    margin: 0;
+    font-size: 0.95rem;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  .lib-ex-meta {
+    grid-area: meta;
+    margin-top: 0;
+  }
+
+  .lib-ex-id {
+    display: none;
+  }
+
+  .lib-ex:hover,
+  .lib-ex:focus-within {
+    transform: none;
+  }
+}
+
+.lib-edit-id {
+  min-width: 0;
+}
+
+.prog-card.wt-card--lime { background: var(--wt-lime); color: var(--wt-ink); }
+.prog-card.wt-card--mint { background: var(--wt-mint); color: var(--wt-ink); }
+
+.prog-card.wt-card--lime .prog-id,
+.prog-card.wt-card--mint .prog-id {
+  color: rgba(14, 19, 12, 0.62) !important;
+}
+
+.prog-id {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.prog-head {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 575.98px) {
+  .prog-card {
+    padding: 16px;
+  }
+
+  .prog-name {
+    margin-top: 8px;
+  }
+
+  .prog-weeks {
+    padding-top: 10px;
+  }
+
+  .prog-weeks .wt-stat-value {
+    font-size: 2rem;
+  }
+
+  .prog-foot {
+    margin-top: 10px;
+  }
+}
+
+.prog-card.wt-card--lime .prog-name,
+.prog-card.wt-card--mint .prog-name {
+  color: var(--wt-ink);
+  font-weight: 600;
+}
+
+.lib-edit-actions .btn-primary {
+  margin-top: 0;
+}

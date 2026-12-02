@@ -1,126 +1,156 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Exercises{% endblock %}
+{% block heading %}Exercises{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/library.css') }}">{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Exercise Library</h1>
-  <span class="badge bg-secondary">{{ exercises | length }} shown</span>
-</div>
+{%- set group_icons = {'Legs': 'zap', 'Back': 'layers', 'Chest': 'dumbbell', 'Arms': 'flame', 'Shoulders': 'trending', 'Core': 'target'} -%}
+{%- set is_filtered = filters.search or filters.muscle_group or filters.equipment -%}
 
-<div class="row g-4">
-  <div class="col-lg-8">
-    <div class="card mb-3">
-      <div class="card-header">Search, Filter, and Sort</div>
-      <div class="card-body">
-        <form method="get" action="{{ url_for('exercises.index') }}" class="row g-2 align-items-end">
-          <div class="col-md-4">
-            <label for="search" class="form-label small mb-1">Exercise Name</label>
-            <input type="text" class="form-control form-control-sm" id="search" name="search" value="{{ filters.search }}" placeholder="e.g., Squat">
-          </div>
-          <div class="col-md-3">
-            <label for="muscle_group" class="form-label small mb-1">Muscle Group</label>
-            <select class="form-select form-select-sm" id="muscle_group" name="muscle_group">
-              <option value="">All Muscles</option>
-              {% for mg in muscle_groups %}
-              <option value="{{ mg }}" {% if filters.muscle_group == mg %}selected{% endif %}>{{ mg }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-3">
-            <label for="equipment" class="form-label small mb-1">Equipment</label>
-            <select class="form-select form-select-sm" id="equipment" name="equipment">
-              <option value="">All Equipment</option>
-              {% for eq in equipment_list %}
-              <option value="{{ eq }}" {% if filters.equipment == eq %}selected{% endif %}>{{ eq }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-2">
-            <label for="sort_by" class="form-label small mb-1">Sort By</label>
-            <select class="form-select form-select-sm" id="sort_by" name="sort_by">
-              <option value="name_asc" {% if filters.sort_by == 'name_asc' %}selected{% endif %}>Name A-Z</option>
-              <option value="name_desc" {% if filters.sort_by == 'name_desc' %}selected{% endif %}>Name Z-A</option>
-              <option value="muscle_asc" {% if filters.sort_by == 'muscle_asc' %}selected{% endif %}>Muscle Group</option>
-              <option value="equipment_asc" {% if filters.sort_by == 'equipment_asc' %}selected{% endif %}>Equipment</option>
-            </select>
-          </div>
-          <div class="col-12 d-flex gap-2 mt-2">
-            <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
-            <a href="{{ url_for('exercises.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-          </div>
-        </form>
+{# Builds an /exercises URL from the current filters with some values overridden. #}
+{%- macro ex_url(over) -%}
+  {%- set cur = {'search': filters.search, 'muscle_group': filters.muscle_group, 'equipment': filters.equipment, 'sort_by': filters.sort_by if filters.sort_by != 'name_asc' else ''} -%}
+  {%- set merged = dict(cur, **over) -%}
+  {%- set ns = namespace(pairs=[]) -%}
+  {%- for key in ['search', 'muscle_group', 'equipment', 'sort_by'] if merged[key] -%}
+    {%- set ns.pairs = ns.pairs + [(key, merged[key])] -%}
+  {%- endfor -%}
+  {{ url_for('exercises.index') }}{% if ns.pairs %}?{{ ns.pairs | urlencode }}{% endif %}
+{%- endmacro -%}
+
+{%- macro tone_for(group) -%}
+  {%- if group in muscle_groups -%}{{ ['lime', 'mint', 'stone'][muscle_groups.index(group) % 3] }}{%- else -%}stone{%- endif -%}
+{%- endmacro -%}
+
+<div class="lib-layout">
+  <div class="lib-main">
+    <form method="get" action="{{ url_for('exercises.index') }}" class="wt-toolbar lib-toolbar" role="search" aria-label="Filter exercises">
+      <label class="lib-search">
+        {{ ui.icon('search', 18) }}
+        <span class="visually-hidden">Exercise Name</span>
+        <input type="search" id="search" name="search" value="{{ filters.search }}" placeholder="Search by name, e.g. Squat">
+      </label>
+      <div class="lib-controls">
+        <label class="visually-hidden" for="muscle_group">Muscle Group</label>
+        <select class="form-select lib-pill-select" id="muscle_group" name="muscle_group" onchange="this.form.requestSubmit()">
+          <option value="">All Muscles</option>
+          {% for mg in muscle_groups %}
+          <option value="{{ mg }}" {% if filters.muscle_group == mg %}selected{% endif %}>{{ mg }}</option>
+          {% endfor %}
+        </select>
+        <label class="visually-hidden" for="equipment">Equipment</label>
+        <select class="form-select lib-pill-select" id="equipment" name="equipment" onchange="this.form.requestSubmit()">
+          <option value="">All Equipment</option>
+          {% for eq in equipment_list %}
+          <option value="{{ eq }}" {% if filters.equipment == eq %}selected{% endif %}>{{ eq }}</option>
+          {% endfor %}
+        </select>
+        <label class="visually-hidden" for="sort_by">Sort By</label>
+        <select class="form-select lib-pill-select" id="sort_by" name="sort_by" onchange="this.form.requestSubmit()">
+          <option value="name_asc" {% if filters.sort_by == 'name_asc' %}selected{% endif %}>Name A-Z</option>
+          <option value="name_desc" {% if filters.sort_by == 'name_desc' %}selected{% endif %}>Name Z-A</option>
+          <option value="muscle_asc" {% if filters.sort_by == 'muscle_asc' %}selected{% endif %}>Muscle Group</option>
+          <option value="equipment_asc" {% if filters.sort_by == 'equipment_asc' %}selected{% endif %}>Equipment</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm lib-apply">{{ ui.icon('sliders', 16) }}<span>Apply Filters</span></button>
       </div>
+    </form>
+
+    <div class="lib-chiprow">
+      <nav class="lib-groups" aria-label="Muscle groups">
+        <a class="lib-group{% if not filters.muscle_group %} is-active{% endif %}" href="{{ ex_url({'muscle_group': ''}) }}"{% if not filters.muscle_group %} aria-current="true"{% endif %}>All <span class="lib-group-count">{{ total_count }}</span></a>
+        {% for mg in muscle_groups %}
+        <a class="lib-group{% if filters.muscle_group == mg %} is-active{% endif %}" href="{{ ex_url({'muscle_group': mg}) }}"{% if filters.muscle_group == mg %} aria-current="true"{% endif %}>
+          <span class="wt-dot wt-dot--{{ tone_for(mg) }}"></span>{{ mg }} <span class="lib-group-count">{{ group_counts.get(mg, 0) }}</span>
+        </a>
+        {% endfor %}
+      </nav>
+      <a class="btn btn-outline-secondary btn-sm lib-jump" href="#add-exercise">{{ ui.icon('plus', 16) }} Add</a>
     </div>
 
-    <div class="card">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Muscle Group</th>
-              <th>Equipment</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for ex in exercises %}
-            <tr>
-              <td class="text-muted">{{ ex.ExerciseID }}</td>
-              <td><strong>{{ ex.Name }}</strong></td>
-              <td>{{ ex.MuscleGroup }}</td>
-              <td>{{ ex.Equipment }}</td>
-              <td class="text-end text-nowrap">
-                <a href="{{ url_for('exercises.edit', exercise_id=ex.ExerciseID) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" action="{{ url_for('exercises.delete', exercise_id=ex.ExerciseID) }}" class="d-inline" onsubmit="return confirm('Delete {{ ex.Name }}? Referenced exercises are protected by foreign keys.');">
-                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
-              </td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="5" class="text-center text-muted py-4">No exercises match the selected filters.</td>
-            </tr>
+    <div class="lib-status">
+      <span class="wt-chip{% if is_filtered %} wt-chip--lime{% endif %}">{{ exercises | length }} shown{% if is_filtered %} of {{ total_count }}{% endif %}</span>
+      {% if is_filtered %}
+        {% if filters.search %}
+        <a class="lib-filter-tag" href="{{ ex_url({'search': ''}) }}" title="Remove search">Results for &ldquo;{{ filters.search }}&rdquo; {{ ui.icon('x', 14) }}</a>
+        {% endif %}
+        {% if filters.muscle_group %}
+        <a class="lib-filter-tag" href="{{ ex_url({'muscle_group': ''}) }}" title="Remove muscle group filter">{{ filters.muscle_group }} {{ ui.icon('x', 14) }}</a>
+        {% endif %}
+        {% if filters.equipment %}
+        <a class="lib-filter-tag" href="{{ ex_url({'equipment': ''}) }}" title="Remove equipment filter">{{ filters.equipment }} {{ ui.icon('x', 14) }}</a>
+        {% endif %}
+        <a class="lib-clear" href="{{ url_for('exercises.index') }}">Clear filters</a>
+      {% else %}
+        <span class="wt-muted lib-status-note">Full library</span>
+      {% endif %}
+    </div>
+
+    {% if exercises %}
+    <ul class="lib-grid" aria-label="Exercise library">
+      {% for ex in exercises %}
+      {%- set tone = tone_for(ex.MuscleGroup) -%}
+      <li class="lib-ex">
+        <div class="lib-ex-top">
+          <span class="wt-icon-tile wt-icon-tile--{{ tone }}">{{ ui.icon(group_icons.get(ex.MuscleGroup, 'dumbbell'), 20) }}</span>
+          <div class="lib-actions">
+            <a href="{{ url_for('exercises.edit', exercise_id=ex.ExerciseID) }}" class="wt-icon-btn" title="Edit {{ ex.Name }}" aria-label="Edit {{ ex.Name }}">{{ ui.icon('pencil', 16) }}</a>
+            <form method="post" action="{{ url_for('exercises.delete', exercise_id=ex.ExerciseID) }}" onsubmit='return confirm({{ ("Delete " ~ ex.Name ~ "? Referenced exercises are protected by foreign keys.") | tojson }});'>
+              <button type="submit" class="wt-icon-btn wt-icon-btn--danger" title="Delete {{ ex.Name }}" aria-label="Delete {{ ex.Name }}">{{ ui.icon('trash', 16) }}</button>
+            </form>
+          </div>
+        </div>
+        <h3 class="lib-ex-name">{{ ex.Name }}</h3>
+        <div class="lib-ex-meta">
+          <span class="wt-chip{% if tone != 'stone' %} wt-chip--{{ tone }}{% endif %}">{{ ex.MuscleGroup }}</span>
+          <span class="lib-ex-equip">{{ ex.Equipment }}</span>
+          <span class="lib-ex-id">#{{ ex.ExerciseID }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="wt-card lib-empty">
+      {% if is_filtered %}
+      {{ ui.empty('search', 'No exercises match the selected filters.', 'Try a different name or loosen the muscle group and equipment filters.') }}
+      <div class="text-center"><a class="btn btn-outline-secondary btn-sm" href="{{ url_for('exercises.index') }}">Clear filters</a></div>
+      {% else %}
+      {{ ui.empty('dumbbell', 'No exercises yet', 'Add your first exercise with the form.') }}
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="lib-side" id="add-exercise">
+    {{ ui.section_head('Add exercise') }}
+    <div class="wt-card lib-form-card">
+      <form method="post" action="{{ url_for('exercises.index') }}" class="lib-form">
+        <div>
+          <label for="ex_name" class="form-label">Name</label>
+          <input type="text" class="form-control" id="ex_name" name="name" maxlength="100" required placeholder="e.g., Front Squat">
+        </div>
+        <div>
+          <label for="ex_muscle" class="form-label">Muscle Group</label>
+          <input type="text" class="form-control" id="ex_muscle" name="muscle_group" maxlength="50" required list="muscle-suggestions" placeholder="e.g., Legs">
+          <datalist id="muscle-suggestions">
+            {% for mg in muscle_groups %}
+            <option value="{{ mg }}">
             {% endfor %}
-          </tbody>
-        </table>
-      </div>
+          </datalist>
+        </div>
+        <div>
+          <label for="ex_equip" class="form-label">Equipment</label>
+          <input type="text" class="form-control" id="ex_equip" name="equipment" maxlength="50" required list="equipment-suggestions" placeholder="e.g., Barbell">
+          <datalist id="equipment-suggestions">
+            {% for eq in equipment_list %}
+            <option value="{{ eq }}">
+            {% endfor %}
+          </datalist>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">{{ ui.icon('plus', 18) }} Add Exercise</button>
+      </form>
+      <p class="lib-form-note">Pick an existing muscle group or equipment to keep the filters tidy.</p>
     </div>
-  </div>
-
-  <div class="col-lg-4">
-    <div class="card">
-      <div class="card-header">Add New Exercise</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('exercises.index') }}">
-          <div class="mb-3">
-            <label for="ex_name" class="form-label">Name</label>
-            <input type="text" class="form-control" id="ex_name" name="name" maxlength="100" required placeholder="e.g., Front Squat">
-          </div>
-          <div class="mb-3">
-            <label for="ex_muscle" class="form-label">Muscle Group</label>
-            <input type="text" class="form-control" id="ex_muscle" name="muscle_group" maxlength="50" required list="muscle-suggestions" placeholder="e.g., Legs">
-            <datalist id="muscle-suggestions">
-              {% for mg in muscle_groups %}
-              <option value="{{ mg }}">
-              {% endfor %}
-            </datalist>
-          </div>
-          <div class="mb-3">
-            <label for="ex_equip" class="form-label">Equipment</label>
-            <input type="text" class="form-control" id="ex_equip" name="equipment" maxlength="50" required list="equipment-suggestions" placeholder="e.g., Barbell">
-            <datalist id="equipment-suggestions">
-              {% for eq in equipment_list %}
-              <option value="{{ eq }}">
-              {% endfor %}
-            </datalist>
-          </div>
-          <div class="d-grid">
-            <button type="submit" class="btn btn-primary">Add Exercise</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
+  </aside>
 </div>
 {% endblock %}
