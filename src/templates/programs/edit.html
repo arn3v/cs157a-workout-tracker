@@ -1,26 +1,40 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Edit Program{% endblock %}
+{% block heading %}Edit Program{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/library.css') }}">{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <h1 class="h3 mb-3">Edit Program #{{ program.ProgramID }}</h1>
-    <div class="card">
-      <div class="card-body">
-        <form method="post" action="{{ url_for('programs.edit', program_id=program.ProgramID) }}">
-          <div class="mb-3">
-            <label for="name" class="form-label">Program Name</label>
-            <input type="text" class="form-control" id="name" name="name" value="{{ program.Name }}" maxlength="100" required>
-          </div>
-          <div class="mb-3">
-            <label for="duration_weeks" class="form-label">Duration (Weeks)</label>
-            <input type="number" class="form-control" id="duration_weeks" name="duration_weeks" min="1" max="104" value="{{ program.DurationWeeks }}" required>
-          </div>
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Save Changes</button>
-            <a href="{{ url_for('programs.index') }}" class="btn btn-outline-secondary">Cancel</a>
-          </div>
-        </form>
+<div class="lib-edit">
+  <a class="lib-edit-back" href="{{ url_for('programs.index') }}">{{ ui.icon('arrow-left', 16) }} Training programs</a>
+  <div class="wt-card lib-edit-card">
+    <div class="lib-edit-head">
+      <span class="wt-icon-tile wt-icon-tile--lime">{{ ui.icon('layers', 24) }}</span>
+      <div class="lib-edit-id">
+        <span class="wt-eyebrow">Edit Program #{{ program.ProgramID }}</span>
+        <h2 class="lib-edit-title">{{ program.Name }}</h2>
+        <div class="lib-edit-meta">
+          <span class="wt-chip wt-chip--lime">{{ ui.icon('calendar', 13) }} {{ program.DurationWeeks }} weeks</span>
+        </div>
       </div>
+    </div>
+    <div class="lib-edit-body">
+      <form method="post" action="{{ url_for('programs.edit', program_id=program.ProgramID) }}" class="lib-form">
+        <div>
+          <label for="name" class="form-label">Program Name</label>
+          <input type="text" class="form-control" id="name" name="name" value="{{ program.Name }}" maxlength="100" required>
+        </div>
+        <div>
+          <label for="duration_weeks" class="form-label">Duration (Weeks)</label>
+          <div class="lib-unit-input">
+            <input type="number" class="form-control" id="duration_weeks" name="duration_weeks" min="1" max="104" value="{{ program.DurationWeeks }}" required>
+            <span>weeks</span>
+          </div>
+        </div>
+        <div class="lib-edit-actions">
+          <button type="submit" class="btn btn-primary">{{ ui.icon('check', 18) }} Save Changes</button>
+          <a href="{{ url_for('programs.index') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
     </div>
   </div>
 </div>

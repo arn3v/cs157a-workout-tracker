@@ -39,9 +39,20 @@ def index():
     )
     options = exercises_repo.list_filter_options()
 
+    # Library-wide totals for the filter chips (unaffected by the active filters).
+    if search or muscle_group or equipment:
+        library = exercises_repo.search_filter_sort()
+    else:
+        library = exercises
+    group_counts: dict[str, int] = {}
+    for row in library:
+        group_counts[row["MuscleGroup"]] = group_counts.get(row["MuscleGroup"], 0) + 1
+
     return render_template(
         "exercises/index.html",
         exercises=exercises,
+        total_count=len(library),
+        group_counts=group_counts,
         muscle_groups=options["muscle_groups"],
         equipment_list=options["equipment"],
         filters={
@@ -79,7 +90,13 @@ def edit(exercise_id: int):
                 "Equipment": equipment,
             }
 
-    return render_template("exercises/edit.html", exercise=exercise)
+    options = exercises_repo.list_filter_options()
+    return render_template(
+        "exercises/edit.html",
+        exercise=exercise,
+        muscle_groups=options["muscle_groups"],
+        equipment_list=options["equipment"],
+    )
 
 
 @exercise_bp.route("/<int:exercise_id>/delete", methods=["POST"])

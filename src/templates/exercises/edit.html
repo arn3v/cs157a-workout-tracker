@@ -1,30 +1,60 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Edit Exercise{% endblock %}
+{% block heading %}Edit Exercise{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/library.css') }}">{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <h1 class="h3 mb-3">Edit Exercise #{{ exercise.ExerciseID }}</h1>
-    <div class="card">
-      <div class="card-body">
-        <form method="post" action="{{ url_for('exercises.edit', exercise_id=exercise.ExerciseID) }}">
-          <div class="mb-3">
-            <label for="name" class="form-label">Name</label>
-            <input type="text" class="form-control" id="name" name="name" value="{{ exercise.Name }}" maxlength="100" required>
-          </div>
-          <div class="mb-3">
-            <label for="muscle_group" class="form-label">Muscle Group</label>
-            <input type="text" class="form-control" id="muscle_group" name="muscle_group" value="{{ exercise.MuscleGroup }}" maxlength="50" required>
-          </div>
-          <div class="mb-3">
-            <label for="equipment" class="form-label">Equipment</label>
-            <input type="text" class="form-control" id="equipment" name="equipment" value="{{ exercise.Equipment }}" maxlength="50" required>
-          </div>
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Save Changes</button>
-            <a href="{{ url_for('exercises.index') }}" class="btn btn-outline-secondary">Cancel</a>
-          </div>
-        </form>
+{%- set group_icons = {'Legs': 'zap', 'Back': 'layers', 'Chest': 'dumbbell', 'Arms': 'flame', 'Shoulders': 'trending', 'Core': 'target'} -%}
+{%- if exercise.MuscleGroup in muscle_groups -%}
+  {%- set tone = ['lime', 'mint', 'stone'][muscle_groups.index(exercise.MuscleGroup) % 3] -%}
+{%- else -%}
+  {%- set tone = 'stone' -%}
+{%- endif -%}
+<div class="lib-edit">
+  <a class="lib-edit-back" href="{{ url_for('exercises.index') }}">{{ ui.icon('arrow-left', 16) }} Exercise library</a>
+  <div class="wt-card lib-edit-card">
+    <div class="lib-edit-head">
+      <span class="wt-icon-tile wt-icon-tile--{{ tone }}">{{ ui.icon(group_icons.get(exercise.MuscleGroup, 'dumbbell'), 24) }}</span>
+      <div class="lib-edit-id">
+        <span class="wt-eyebrow">Edit Exercise #{{ exercise.ExerciseID }}</span>
+        <h2 class="lib-edit-title">{{ exercise.Name }}</h2>
+        <div class="lib-edit-meta">
+          <span class="wt-chip{% if tone != 'stone' %} wt-chip--{{ tone }}{% endif %}">{{ exercise.MuscleGroup }}</span>
+          <span>{{ exercise.Equipment }}</span>
+        </div>
       </div>
+    </div>
+    <div class="lib-edit-body">
+      <form method="post" action="{{ url_for('exercises.edit', exercise_id=exercise.ExerciseID) }}" class="lib-form">
+        <div>
+          <label for="name" class="form-label">Name</label>
+          <input type="text" class="form-control" id="name" name="name" value="{{ exercise.Name }}" maxlength="100" required>
+        </div>
+        <div class="lib-form-row">
+          <div>
+            <label for="muscle_group" class="form-label">Muscle Group</label>
+            <input type="text" class="form-control" id="muscle_group" name="muscle_group" value="{{ exercise.MuscleGroup }}" maxlength="50" required list="muscle-suggestions">
+            <datalist id="muscle-suggestions">
+              {% for mg in muscle_groups %}
+              <option value="{{ mg }}">
+              {% endfor %}
+            </datalist>
+          </div>
+          <div>
+            <label for="equipment" class="form-label">Equipment</label>
+            <input type="text" class="form-control" id="equipment" name="equipment" value="{{ exercise.Equipment }}" maxlength="50" required list="equipment-suggestions">
+            <datalist id="equipment-suggestions">
+              {% for eq in equipment_list %}
+              <option value="{{ eq }}">
+              {% endfor %}
+            </datalist>
+          </div>
+        </div>
+        <div class="lib-edit-actions">
+          <button type="submit" class="btn btn-primary">{{ ui.icon('check', 18) }} Save Changes</button>
+          <a href="{{ url_for('exercises.index') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
     </div>
   </div>
 </div>
