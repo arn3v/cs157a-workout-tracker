@@ -1,21 +1,54 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Log Workout{% endblock %}
-{% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Log New Workout</h1>
-  <a href="{{ url_for('workouts.list_workouts') }}" class="btn btn-outline-secondary btn-sm">Back to History</a>
-</div>
+{% block heading %}Log Workout{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/workouts.css') }}">{% endblock %}
 
-<form method="post" action="{{ url_for('workouts.new_workout') }}">
-  <div class="card mb-4">
-    <div class="card-header">Session Details</div>
-    <div class="card-body">
-      <div class="row g-3">
-        <div class="col-md-3">
+{% macro set_row(index, row=None) -%}
+<div class="wt-card wt-card--raised set-row wk-setrow">
+  <span class="wk-setrow-badge set-row-index" aria-hidden="true">{{ index }}</span>
+  <label class="wk-setrow-field wk-setrow-field--ex">
+    <span class="wk-setrow-label">Exercise</span>
+    <select class="form-select" name="exercise_id[]" required>
+      <option value="">Select exercise...</option>
+      {% for ex in exercises %}
+      <option value="{{ ex.ExerciseID }}" {% if row and row.exercise_id|string == ex.ExerciseID|string %}selected{% endif %}>{{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="wk-setrow-field">
+    <span class="wk-setrow-label">Weight</span>
+    <span class="wk-suffix">
+      <input type="number" step="0.25" min="0" max="9999.99" class="form-control" name="weight[]" value="{{ row.weight if row else '' }}" required placeholder="0 = BW" inputmode="decimal">
+      <span class="wk-suffix-unit">lb</span>
+    </span>
+  </label>
+  <label class="wk-setrow-field">
+    <span class="wk-setrow-label">Reps</span>
+    <span class="wk-suffix">
+      <input type="number" min="1" max="500" class="form-control" name="reps[]" value="{{ row.reps if row else '' }}" required placeholder="5" inputmode="numeric">
+      <span class="wk-suffix-unit">reps</span>
+    </span>
+  </label>
+  <span class="wk-setrow-vol" aria-hidden="true"><span class="set-row-volume">&ndash;</span><span class="wk-unit">lb</span></span>
+  <button type="button" class="wt-icon-btn wt-icon-btn--danger remove-set-row-btn" title="Remove this set" aria-label="Remove this set">{{ ui.icon('x', 16) }}</button>
+</div>
+{%- endmacro %}
+
+{% block content %}
+<form method="post" action="{{ url_for('workouts.new_workout') }}" class="wk-log" id="log-workout-form">
+  <div class="wk-log-grid">
+    <section class="wk-log-session">
+      <div class="wt-section-head">
+        <h2 class="wt-section-title">Session Details</h2>
+        <a href="{{ url_for('workouts.list_workouts') }}" class="wt-section-link">{{ ui.icon('arrow-left', 15) }} Back to History</a>
+      </div>
+      <div class="wt-card wk-session-card">
+        <div class="mb-3">
           <label for="date" class="form-label">Date</label>
           <input type="date" class="form-control" id="date" name="date" value="{{ form_data.date }}" required>
         </div>
-        <div class="col-md-4">
+        <div class="mb-3">
           <label for="program_id" class="form-label">Training Program</label>
           <select class="form-select" id="program_id" name="program_id" required>
             {% for p in programs %}
@@ -24,87 +57,53 @@
           </select>
           <div class="form-text">Pick "Ad-hoc Training" if this session is not part of a program.</div>
         </div>
-        <div class="col-md-5">
+        <div>
           <label for="notes" class="form-label">Session Notes <span class="text-danger">*</span></label>
           <input type="text" class="form-control" id="notes" name="notes" value="{{ form_data.notes }}" maxlength="255" required placeholder="e.g., Heavy squat day, felt strong">
           <div class="form-text">Short summary of the session (max 255 characters).</div>
         </div>
       </div>
-    </div>
-  </div>
+      <div class="wk-tip">
+        <span class="wt-icon-tile wt-icon-tile--sm wt-icon-tile--lime">{{ ui.icon('trophy', 16) }}</span>
+        <span>New PRs are detected automatically when you save (heavier weight, or more reps at the same weight).</span>
+      </div>
+    </section>
 
-  <div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-      <span>Logged Sets</span>
-      <span class="small text-muted">New PRs are detected automatically when you save (heavier weight, or more reps at the same weight)</span>
-    </div>
-    <div class="card-body">
-      <div id="set-rows-container">
+    <section class="wk-log-sets">
+      <div class="wt-section-head">
+        <h2 class="wt-section-title">Sets</h2>
+        <span class="wk-sort-note">Adding a set copies the previous one</span>
+      </div>
+      <div class="wk-setrow-head" aria-hidden="true">
+        <span></span><span>Exercise</span><span>Weight</span><span>Reps</span><span class="text-end">Volume</span><span></span>
+      </div>
+      <div id="set-rows-container" class="wk-setrows">
         {% for row in form_data.rows %}
-        <div class="row g-2 align-items-end mb-3 set-row">
-          <div class="col-auto d-flex align-items-center pb-2">
-            <span class="badge bg-secondary set-row-index">#{{ loop.index }}</span>
-          </div>
-          <div class="col-md-5">
-            <label class="form-label small mb-1">Exercise</label>
-            <select class="form-select" name="exercise_id[]" required>
-              <option value="">Select exercise...</option>
-              {% for ex in exercises %}
-              <option value="{{ ex.ExerciseID }}" {% if row.exercise_id|string == ex.ExerciseID|string %}selected{% endif %}>
-                {{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})
-              </option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="col-md-3">
-            <label class="form-label small mb-1">Weight (lb)</label>
-            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" name="weight[]" value="{{ row.weight }}" required placeholder="Enter 0 for bodyweight">
-          </div>
-          <div class="col-md-2">
-            <label class="form-label small mb-1">Reps</label>
-            <input type="number" min="1" max="500" class="form-control" name="reps[]" value="{{ row.reps }}" required placeholder="e.g., 5">
-          </div>
-          <div class="col-md-1">
-            <button type="button" class="btn btn-outline-danger w-100 remove-set-row-btn" title="Remove this set" aria-label="Remove this set">&times;</button>
-          </div>
-        </div>
+        {{ set_row(loop.index, row) }}
         {% endfor %}
       </div>
+      <button type="button" id="add-set-row-btn" class="btn btn-outline-secondary wk-addrow" title="Copies the last row so you can log the next set faster">{{ ui.icon('plus', 18) }}Add set</button>
+    </section>
+  </div>
 
-      <div class="d-flex flex-wrap gap-2 mt-3">
-        <button type="button" id="add-set-row-btn" class="btn btn-outline-primary" title="Copies the last row so you can log the next set faster">+ Add Set Row</button>
-        <button type="submit" class="btn btn-success ms-auto">Save Workout</button>
+  <div class="wk-savebar">
+    <div class="wk-savebar-summary" aria-live="polite">
+      <div class="wk-savebar-stat">
+        <span class="wk-savebar-value" id="summary-set-count">{{ form_data.rows | length }}</span>
+        <span class="wk-savebar-label" id="summary-set-label">{{ 'set' if form_data.rows | length == 1 else 'sets' }}</span>
+      </div>
+      <span class="wk-savebar-divider" aria-hidden="true"></span>
+      <div class="wk-savebar-stat">
+        <span class="wk-savebar-value"><span id="summary-volume">0</span><span class="wk-unit">lb</span></span>
+        <span class="wk-savebar-label">total volume</span>
       </div>
     </div>
+    <button type="submit" class="btn btn-primary btn-lg wk-save">{{ ui.icon('check', 18) }}Save Workout</button>
   </div>
 </form>
 
 <template id="set-row-template">
-  <div class="row g-2 align-items-end mb-3 set-row">
-    <div class="col-auto d-flex align-items-center pb-2">
-      <span class="badge bg-secondary set-row-index">#</span>
-    </div>
-    <div class="col-md-5">
-      <label class="form-label small mb-1">Exercise</label>
-      <select class="form-select" name="exercise_id[]" required>
-        <option value="">Select exercise...</option>
-        {% for ex in exercises %}
-        <option value="{{ ex.ExerciseID }}">{{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-3">
-      <label class="form-label small mb-1">Weight (lb)</label>
-      <input type="number" step="0.25" min="0" max="9999.99" class="form-control" name="weight[]" required placeholder="Enter 0 for bodyweight">
-    </div>
-    <div class="col-md-2">
-      <label class="form-label small mb-1">Reps</label>
-      <input type="number" min="1" max="500" class="form-control" name="reps[]" required placeholder="e.g., 5">
-    </div>
-    <div class="col-md-1">
-      <button type="button" class="btn btn-outline-danger w-100 remove-set-row-btn" title="Remove this set" aria-label="Remove this set">&times;</button>
-    </div>
-  </div>
+  {{ set_row('') }}
 </template>
 {% endblock %}
 

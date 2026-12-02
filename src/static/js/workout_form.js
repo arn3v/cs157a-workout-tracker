@@ -7,18 +7,52 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
+  const countEl = document.getElementById("summary-set-count");
+  const countLabelEl = document.getElementById("summary-set-label");
+  const volumeEl = document.getElementById("summary-volume");
+  const numberFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+  function rowVolume(row) {
+    const weight = parseFloat(row.querySelector("input[name='weight[]']").value);
+    const reps = parseInt(row.querySelector("input[name='reps[]']").value, 10);
+    if (isNaN(weight) || isNaN(reps) || weight < 0 || reps < 1) {
+      return null;
+    }
+    return weight * reps;
+  }
+
+  function updateSummary() {
+    const rows = container.querySelectorAll(".set-row");
+    let total = 0;
+    rows.forEach(function (row) {
+      const vol = rowVolume(row);
+      const volEl = row.querySelector(".set-row-volume");
+      if (volEl) {
+        volEl.textContent = vol === null ? "–" : numberFormat.format(vol);
+      }
+      if (vol !== null) {
+        total += vol;
+      }
+    });
+    if (countEl) countEl.textContent = rows.length;
+    if (countLabelEl) countLabelEl.textContent = rows.length === 1 ? "set" : "sets";
+    if (volumeEl) volumeEl.textContent = numberFormat.format(total);
+  }
+
   function updateRowLabels() {
     const rows = container.querySelectorAll(".set-row");
     rows.forEach(function (row, idx) {
       const badge = row.querySelector(".set-row-index");
       if (badge) {
-        badge.textContent = "#" + (idx + 1);
+        badge.textContent = idx + 1;
       }
       const removeBtn = row.querySelector(".remove-set-row-btn");
       if (removeBtn) {
         removeBtn.disabled = rows.length === 1;
+        removeBtn.setAttribute("aria-label", "Remove set " + (idx + 1));
       }
     });
+    updateSummary();
   }
 
   addButton.addEventListener("click", function () {
@@ -40,6 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
     updateRowLabels();
     const rows = container.querySelectorAll(".set-row");
     const newest = rows[rows.length - 1];
+    newest.classList.add("is-new");
     const focusTarget = newest.querySelector("select[name='exercise_id[]']");
     if (focusTarget) {
       focusTarget.focus();
@@ -53,10 +88,20 @@ document.addEventListener("DOMContentLoaded", function () {
     if (rows.length <= 1) return;
     const row = btn.closest(".set-row");
     if (row) {
+      const next = row.nextElementSibling || row.previousElementSibling;
       row.remove();
       updateRowLabels();
+      const nextBtn = next && next.querySelector(".remove-set-row-btn");
+      if (nextBtn && !nextBtn.disabled) {
+        nextBtn.focus();
+      } else {
+        addButton.focus();
+      }
     }
   });
+
+  container.addEventListener("input", updateSummary);
+  container.addEventListener("change", updateSummary);
 
   updateRowLabels();
 });

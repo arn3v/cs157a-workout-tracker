@@ -1,120 +1,185 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Workout #{{ workout.WorkoutID }}{% endblock %}
+{% block heading %}{{ workout.ProgramName or 'Workout Session' }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/workouts.css') }}">{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <div>
-    <h1 class="h3 mb-1">Workout #{{ workout.WorkoutID }} — {{ workout.Date }}</h1>
-    <p class="text-muted mb-0">
-      Program: <strong>{{ workout.ProgramName }}</strong> |
-      Total Volume: <strong>{{ '%.0f'|format(total_volume) }} lb</strong>
-    </p>
+{% set tones = ['lime', 'mint', 'stone'] %}
+{% set exercise_count = sets | map(attribute='ExerciseID') | unique | list | length %}
+{% set heaviest = (sets | max(attribute='Weight')) if sets else none %}
+
+<div class="wt-toolbar">
+  <a href="{{ url_for('workouts.list_workouts') }}" class="btn btn-sm btn-outline-secondary">{{ ui.icon('arrow-left', 16) }}All Workouts</a>
+  <a href="#add-set" class="btn btn-sm btn-outline-secondary">{{ ui.icon('plus', 16) }}Add a set</a>
+</div>
+
+<div class="wk-hero">
+  <div class="wt-card wt-card--lime wt-rings wt-framed wk-hero-card">
+    <div class="wk-hero-top">
+      <span class="wt-chip wt-chip--ink">Workout #{{ workout.WorkoutID }}</span>
+      {% if workout.Date.strftime is defined %}<span class="wk-hero-weekday">{{ workout.Date.strftime('%A') }}</span>{% endif %}
+    </div>
+    <div class="wk-hero-date">
+      {% if workout.Date.strftime is defined %}{{ workout.Date.day }} {{ workout.Date.strftime('%b %Y') }}{% else %}{{ workout.Date }}{% endif %}
+    </div>
+    <div class="wk-hero-program">{{ ui.icon('layers', 16) }} Program: <strong>{{ workout.ProgramName }}</strong></div>
+    {% if workout.Notes %}<p class="wk-hero-notes">{{ workout.Notes }}</p>{% endif %}
   </div>
-  <div class="d-flex gap-2">
-    <a href="{{ url_for('workouts.list_workouts') }}" class="btn btn-outline-secondary">All Workouts</a>
-    <form method="post" action="{{ url_for('workouts.delete_workout', workout_id=workout.WorkoutID) }}" onsubmit="return confirm('Delete this workout and all logged sets?');">
-      <button type="submit" class="btn btn-danger">Delete Workout</button>
-    </form>
+
+  <div class="wt-card wk-tile">
+    <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('repeat', 17) }}</span>
+    <div class="wt-stat">
+      <span class="wt-stat-label">Sets logged</span>
+      <span class="wt-stat-value">{{ sets | length }}</span>
+    </div>
+  </div>
+  <div class="wt-card wk-tile">
+    <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('zap', 17) }}</span>
+    <div class="wt-stat">
+      <span class="wt-stat-label">Total Volume</span>
+      <span class="wt-stat-value">{{ '{:,.0f}'.format(total_volume) }}<span class="wt-stat-unit">lb</span></span>
+    </div>
+  </div>
+  <div class="wt-card wk-tile">
+    <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('dumbbell', 17) }}</span>
+    <div class="wt-stat">
+      <span class="wt-stat-label">Heaviest set</span>
+      {% if heaviest %}
+      <span class="wt-stat-value">{{ '{:,.0f}'.format(heaviest.Weight) if heaviest.Weight == heaviest.Weight|int else heaviest.Weight }}<span class="wt-stat-unit">lb &times; {{ heaviest.Reps }}</span></span>
+      <span class="wk-tile-meta">{{ heaviest.ExerciseName }} &middot; {{ exercise_count }} {{ 'exercise' if exercise_count == 1 else 'exercises' }}</span>
+      {% else %}
+      <span class="wt-stat-value">&ndash;</span>
+      {% endif %}
+    </div>
   </div>
 </div>
 
-<div class="row g-4">
-  <div class="col-lg-8">
-    <div class="card mb-4">
-      <div class="card-header">Logged Sets ({{ sets | length }})</div>
+<div class="wk-detail-grid">
+  <div class="wk-detail-main">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title">Logged Sets ({{ sets | length }})</h2>
+      {% if pr_set_ids %}<span class="wt-chip wt-chip--solid-lime">{{ ui.icon('trophy', 13) }}{{ pr_set_ids | length }} current {{ 'PR' if pr_set_ids | length == 1 else 'PRs' }}</span>{% endif %}
+    </div>
+
+    {% if sets %}
+    {% for group in sets | groupby('ExerciseName') %}
+    {% set first = group.list[0] %}
+    {% set group_volume = group.list | sum(attribute='SetVolume') %}
+    <div class="wt-card wt-card--flush wk-ex">
+      <div class="wk-ex-head">
+        <span class="wt-icon-tile wt-icon-tile--{{ tones[loop.index0 % 3] }}">{{ ui.icon('dumbbell', 20) }}</span>
+        <div class="wk-ex-title">
+          <span class="wk-ex-name">{{ group.grouper }}</span>
+          <span class="wk-ex-meta">{{ first.MuscleGroup }} &middot; {{ first.Equipment }}</span>
+        </div>
+        <div class="wk-ex-total">
+          <span class="wk-ex-total-value">{{ '{:,.0f}'.format(group_volume) }}<span class="wk-unit">lb</span></span>
+          <span class="wk-ex-total-label">{{ group.list | length }} {{ 'set' if group.list | length == 1 else 'sets' }}</span>
+        </div>
+      </div>
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle wk-set-table">
           <thead>
             <tr>
-              <th>Exercise</th>
-              <th>Muscle</th>
-              <th>Set #</th>
-              <th>Weight (lb)</th>
-              <th>Reps</th>
-              <th>Volume</th>
-              <th class="text-end">Actions</th>
+              <th scope="col">Set #</th>
+              <th scope="col" class="text-end">Weight<span class="d-none d-md-inline"> (lb)</span></th>
+              <th scope="col" class="text-end">Reps</th>
+              <th scope="col" class="text-end">Volume</th>
+              <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            {% for s in sets %}
-            <tr>
-              <td><strong>{{ s.ExerciseName }}</strong> <span class="text-muted small">({{ s.Equipment }})</span></td>
-              <td>{{ s.MuscleGroup }}</td>
-              <td>{{ s.SetNumber }}</td>
-              <td>{{ s.Weight }}</td>
-              <td>{{ s.Reps }}</td>
-              <td>{{ '%.0f'|format(s.SetVolume) }}</td>
-              <td class="text-end text-nowrap">
-                <a href="{{ url_for('workouts.edit_set', set_id=s.SetID) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" action="{{ url_for('workouts.delete_set', set_id=s.SetID) }}" class="d-inline" onsubmit="return confirm('Delete set #{{ s.SetNumber }}?');">
-                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
+            {% for s in group.list %}
+            <tr{% if s.SetID in pr_set_ids %} class="wk-pr-row"{% endif %}>
+              <td>
+                <span class="wk-setnum">{{ s.SetNumber }}</span>
+                {% if s.SetID in pr_set_ids %}<span class="wt-chip wt-chip--solid-lime wk-pr-chip" title="Current personal record">{{ ui.icon('trophy', 12) }}<span class="wk-pr-chip-text">PR</span></span>{% endif %}
               </td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="7" class="text-center text-muted py-4">No sets recorded for this session.</td>
+              <td class="text-end wk-num">{{ s.Weight }}</td>
+              <td class="text-end wk-num">{{ s.Reps }}</td>
+              <td class="text-end wk-num wk-muted-num">{{ '{:,.0f}'.format(s.SetVolume) }}</td>
+              <td class="text-end">
+                <div class="wk-cell-actions">
+                  <a href="{{ url_for('workouts.edit_set', set_id=s.SetID) }}" class="wt-icon-btn" title="Edit" aria-label="Edit set #{{ s.SetNumber }} of {{ s.ExerciseName }}">{{ ui.icon('pencil', 15) }}</a>
+                  <form method="post" action="{{ url_for('workouts.delete_set', set_id=s.SetID) }}" onsubmit="return confirm('Delete set #{{ s.SetNumber }}?');">
+                    <button type="submit" class="wt-icon-btn wt-icon-btn--danger" title="Delete" aria-label="Delete set #{{ s.SetNumber }} of {{ s.ExerciseName }}">{{ ui.icon('trash', 15) }}</button>
+                  </form>
+                </div>
+              </td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
+    {% endfor %}
+    {% else %}
+    <div class="wt-card">
+      {{ ui.empty('dumbbell', 'No sets yet', 'No sets recorded for this session. Add one below.') }}
+    </div>
+    {% endif %}
 
-    <div class="card">
-      <div class="card-header">Append Set to This Workout</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('workouts.add_set', workout_id=workout.WorkoutID) }}" class="row g-2 align-items-end">
-          <div class="col-md-5">
-            <label for="add_ex" class="form-label small mb-1">Exercise</label>
-            <select class="form-select" id="add_ex" name="exercise_id" required>
-              {% for ex in exercises %}
-              <option value="{{ ex.ExerciseID }}">{{ ex.Name }} ({{ ex.Equipment }})</option>
-              {% endfor %}
-            </select>
+    <section id="add-set" class="wk-addset">
+      {{ ui.section_head('Append Set to This Workout') }}
+      <form method="post" action="{{ url_for('workouts.add_set', workout_id=workout.WorkoutID) }}" class="wt-card wk-addset-form">
+        <div class="wk-field wk-field--grow">
+          <label for="add_ex" class="form-label">Exercise</label>
+          <select class="form-select" id="add_ex" name="exercise_id" required>
+            {% for ex in exercises %}
+            <option value="{{ ex.ExerciseID }}">{{ ex.Name }} ({{ ex.Equipment }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="wk-field">
+          <label for="add_weight" class="form-label">Weight</label>
+          <div class="wk-suffix">
+            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="add_weight" name="weight" required placeholder="0 = BW">
+            <span class="wk-suffix-unit">lb</span>
           </div>
-          <div class="col-md-3">
-            <label for="add_weight" class="form-label small mb-1">Weight (lb)</label>
-            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="add_weight" name="weight" required placeholder="0 for bodyweight">
-          </div>
-          <div class="col-md-2">
-            <label for="add_reps" class="form-label small mb-1">Reps</label>
+        </div>
+        <div class="wk-field wk-field--reps">
+          <label for="add_reps" class="form-label">Reps</label>
+          <div class="wk-suffix">
             <input type="number" min="1" max="500" class="form-control" id="add_reps" name="reps" required>
+            <span class="wk-suffix-unit">reps</span>
           </div>
-          <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-primary">Add Set</button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        <button type="submit" class="btn btn-primary wk-addset-btn">{{ ui.icon('plus', 16) }}Add Set</button>
+      </form>
+    </section>
   </div>
 
-  <div class="col-lg-4">
-    <div class="card">
-      <div class="card-header">Edit Workout Details</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('workouts.edit_workout', workout_id=workout.WorkoutID) }}">
-          <div class="mb-3">
-            <label for="w_date" class="form-label">Date</label>
-            <input type="date" class="form-control" id="w_date" name="date" value="{{ workout.Date }}" required>
-          </div>
-          <div class="mb-3">
-            <label for="w_prog" class="form-label">Program</label>
-            <select class="form-select" id="w_prog" name="program_id" required>
-              {% for p in programs %}
-              <option value="{{ p.ProgramID }}" {% if workout.ProgramID == p.ProgramID %}selected{% endif %}>{{ p.Name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="mb-3">
-            <label for="w_notes" class="form-label">Notes</label>
-            <input type="text" class="form-control" id="w_notes" name="notes" value="{{ workout.Notes }}" maxlength="255" required>
-          </div>
-          <div class="d-grid">
-            <button type="submit" class="btn btn-primary">Update Workout</button>
-          </div>
-        </form>
+  <aside class="wk-detail-side">
+    {{ ui.section_head('Edit Workout Details') }}
+    <form method="post" action="{{ url_for('workouts.edit_workout', workout_id=workout.WorkoutID) }}" class="wt-card wk-edit-form">
+      <div class="mb-3">
+        <label for="w_date" class="form-label">Date</label>
+        <input type="date" class="form-control" id="w_date" name="date" value="{{ workout.Date }}" required>
       </div>
+      <div class="mb-3">
+        <label for="w_prog" class="form-label">Program</label>
+        <select class="form-select" id="w_prog" name="program_id" required>
+          {% for p in programs %}
+          <option value="{{ p.ProgramID }}" {% if workout.ProgramID == p.ProgramID %}selected{% endif %}>{{ p.Name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label for="w_notes" class="form-label">Notes</label>
+        <input type="text" class="form-control" id="w_notes" name="notes" value="{{ workout.Notes }}" maxlength="255" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">{{ ui.icon('check', 16) }}Update Workout</button>
+    </form>
+
+    <div class="wk-danger">
+      <div>
+        <span class="wk-danger-title">Delete this workout</span>
+        <span class="wk-danger-text">Removes workout #{{ workout.WorkoutID }} and all {{ sets | length }} logged {{ 'set' if sets | length == 1 else 'sets' }}. This cannot be undone.</span>
+      </div>
+      <form method="post" action="{{ url_for('workouts.delete_workout', workout_id=workout.WorkoutID) }}" onsubmit="return confirm('Delete this workout and all logged sets?');">
+        <button type="submit" class="btn btn-sm btn-outline-danger">{{ ui.icon('trash', 15) }}Delete Workout</button>
+      </form>
     </div>
-  </div>
+  </aside>
 </div>
 {% endblock %}
