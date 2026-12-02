@@ -1,0 +1,6 @@
+# Compose override pointing the Flask app container at the disposable demo database
+# (workout_tracker_demo) so repeated pre-demo resets never alter workout_tracker.
+services:
+  app:
+    environment:
+      MYSQL_DATABASE: ${DEMO_DATABASE:-workout_tracker_demo}
