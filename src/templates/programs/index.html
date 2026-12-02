@@ -1,69 +1,90 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Programs{% endblock %}
+{% block heading %}Programs{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/library.css') }}">{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Training Programs</h1>
-  <span class="badge bg-secondary">{{ programs | length }} programs</span>
-</div>
+{%- set longest = (programs | map(attribute='DurationWeeks') | map('int') | max) if programs else 1 -%}
+{%- set total_sessions = programs | sum(attribute='LoggedWorkouts') -%}
+{# The two programs with the most logged sessions lead the grid; the rest keep alphabetical order. #}
+{%- set featured = (programs | selectattr('LoggedWorkouts') | sort(attribute='LoggedWorkouts', reverse=True) | list)[:2] -%}
+{%- set featured_ids = featured | map(attribute='ProgramID') | list -%}
+{%- set ordered = featured + (programs | rejectattr('ProgramID', 'in', featured_ids) | list) -%}
 
-<div class="row g-4">
-  <div class="col-lg-8">
-    <div class="card">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Program Name</th>
-              <th>Duration (Weeks)</th>
-              <th>Your Logged Workouts</th>
-              <th class="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for prog in programs %}
-            <tr>
-              <td class="text-muted">{{ prog.ProgramID }}</td>
-              <td><strong>{{ prog.Name }}</strong></td>
-              <td>{{ prog.DurationWeeks }}</td>
-              <td>
-                <a href="{{ url_for('workouts.list_workouts', program_id=prog.ProgramID) }}">
-                  {{ prog.LoggedWorkouts }} session(s)
-                </a>
-              </td>
-              <td class="text-end text-nowrap">
-                <a href="{{ url_for('programs.edit', program_id=prog.ProgramID) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" action="{{ url_for('programs.delete', program_id=prog.ProgramID) }}" class="d-inline" onsubmit="return confirm('Delete program {{ prog.Name }}?');">
-                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+<div class="lib-layout">
+  <div class="lib-main">
+    <div class="wt-section-head prog-head">
+      <h2 class="wt-section-title">Training Programs</h2>
+      <div class="prog-summary">
+        <span class="wt-chip">{{ programs | length }} programs</span>
+        <span class="wt-chip wt-chip--lime">{{ total_sessions }} session(s) logged</span>
+        <span class="wt-chip wt-chip--outline">Longest {{ longest }} wk</span>
       </div>
     </div>
+
+    {% if ordered %}
+    <ul class="prog-grid" aria-label="Training programs">
+      {% for prog in ordered %}
+      {%- set rank = featured_ids.index(prog.ProgramID) if prog.ProgramID in featured_ids else -1 -%}
+      {%- set solid = rank >= 0 -%}
+      {%- set pct = ((prog.DurationWeeks | int) / longest * 100) | round(1) -%}
+      <li class="prog-card{% if rank == 0 %} wt-card--lime wt-rings{% elif rank == 1 %} wt-card--mint{% endif %}">
+        <div class="prog-top">
+          <div class="prog-eyebrow">
+            {% if solid %}
+            <span class="wt-chip wt-chip--ink">{{ ui.icon('star', 13) }} {% if rank == 0 or prog.LoggedWorkouts == featured[0].LoggedWorkouts %}Most logged{% else %}Runner-up{% endif %}</span>
+            {% else %}
+            <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('layers', 17) }}</span>
+            {% endif %}
+            <span class="wt-muted prog-id">#{{ prog.ProgramID }}</span>
+          </div>
+          <div class="lib-actions">
+            <a href="{{ url_for('programs.edit', program_id=prog.ProgramID) }}" class="wt-icon-btn{% if solid %} lib-ink-btn{% endif %}" title="Edit {{ prog.Name }}" aria-label="Edit {{ prog.Name }}">{{ ui.icon('pencil', 16) }}</a>
+            <form method="post" action="{{ url_for('programs.delete', program_id=prog.ProgramID) }}" onsubmit='return confirm({{ ("Delete program " ~ prog.Name ~ "?") | tojson }});'>
+              <button type="submit" class="wt-icon-btn wt-icon-btn--danger{% if solid %} lib-ink-btn{% endif %}" title="Delete {{ prog.Name }}" aria-label="Delete {{ prog.Name }}">{{ ui.icon('trash', 16) }}</button>
+            </form>
+          </div>
+        </div>
+        <h3 class="prog-name">{{ prog.Name }}</h3>
+        <div class="prog-weeks wt-stat">
+          <span class="wt-stat-value">{{ prog.DurationWeeks }}<span class="wt-stat-unit">{{ 'week' if prog.DurationWeeks | int == 1 else 'weeks' }}</span></span>
+        </div>
+        <div class="wt-meter prog-meter{% if solid %} prog-meter--ink{% endif %}" role="img" aria-label="Duration (Weeks): {{ prog.DurationWeeks }} of {{ longest }}">
+          <span style="width: {{ [pct, 4] | max }}%"></span>
+        </div>
+        <div class="prog-foot">
+          <a class="prog-sessions" href="{{ url_for('workouts.list_workouts', program_id=prog.ProgramID) }}">{{ prog.LoggedWorkouts }} session(s) {{ ui.icon('arrow-up-right', 14) }}</a>
+          <span class="prog-scale">{{ pct | round | int }}% of longest</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="wt-card">
+      {{ ui.empty('layers', 'No training programs yet', 'Create one with the form to start logging workouts against it.') }}
+    </div>
+    {% endif %}
   </div>
 
-  <div class="col-lg-4">
-    <div class="card">
-      <div class="card-header">Create Training Program</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('programs.index') }}">
-          <div class="mb-3">
-            <label for="prog_name" class="form-label">Program Name</label>
-            <input type="text" class="form-control" id="prog_name" name="name" maxlength="100" required placeholder="e.g., Spring Hypertrophy Block">
-          </div>
-          <div class="mb-3">
-            <label for="duration_weeks" class="form-label">Duration (Weeks)</label>
+  <aside class="lib-side" id="add-program">
+    {{ ui.section_head('Create program') }}
+    <div class="wt-card lib-form-card">
+      <form method="post" action="{{ url_for('programs.index') }}" class="lib-form">
+        <div>
+          <label for="prog_name" class="form-label">Program Name</label>
+          <input type="text" class="form-control" id="prog_name" name="name" maxlength="100" required placeholder="e.g., Spring Hypertrophy Block">
+        </div>
+        <div>
+          <label for="duration_weeks" class="form-label">Duration (Weeks)</label>
+          <div class="lib-unit-input">
             <input type="number" class="form-control" id="duration_weeks" name="duration_weeks" min="1" max="104" value="8" required>
+            <span>weeks</span>
           </div>
-          <div class="d-grid">
-            <button type="submit" class="btn btn-primary">Create Program</button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">{{ ui.icon('plus', 18) }} Create Program</button>
+      </form>
+      <p class="lib-form-note">Sessions count only workouts you have logged against each program.</p>
     </div>
-  </div>
+  </aside>
 </div>
 {% endblock %}

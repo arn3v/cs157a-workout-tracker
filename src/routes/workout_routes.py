@@ -135,6 +135,18 @@ def detail(workout_id: int):
     programs = programs_repo.list_all_with_usage(user_id)
     exercises = exercises_repo.search_filter_sort(sort_by="name_asc")
     total_volume = sum((s["SetVolume"] for s in data["sets"]), 0)
+
+    # Flag sets in this session that are still the user's current best for that exercise.
+    current_best = {
+        (pr["ExerciseID"], pr["Weight"], pr["Reps"], pr["DateAchieved"])
+        for pr in personal_records_repo.list_current_best_for_user(user_id)
+    }
+    workout_date = data["workout"]["Date"]
+    pr_set_ids = {
+        s["SetID"]
+        for s in data["sets"]
+        if (s["ExerciseID"], s["Weight"], s["Reps"], workout_date) in current_best
+    }
     return render_template(
         "workouts/detail.html",
         workout=data["workout"],
@@ -142,6 +154,7 @@ def detail(workout_id: int):
         programs=programs,
         exercises=exercises,
         total_volume=total_volume,
+        pr_set_ids=pr_set_ids,
     )
 
 
@@ -233,7 +246,10 @@ def edit_set(set_id: int):
         except (ValidationError, DatabaseConstraintError) as err:
             flash(str(err), "danger")
 
-    return render_template("workouts/edit_set.html", set_row=existing, exercises=exercises)
+    workout = workouts_repo.get_by_id_for_user(existing["WorkoutID"], user_id)
+    return render_template(
+        "workouts/edit_set.html", set_row=existing, exercises=exercises, workout=workout
+    )
 
 
 @workout_bp.route("/sets/<int:set_id>/delete", methods=["POST"])
@@ -275,11 +291,16 @@ def personal_records():
         except (ValidationError, DatabaseConstraintError) as err:
             flash(str(err), "danger")
 
-    selected_exercise_id = parse_optional_int(request.args.get("exercise_id"))
-    if selected_exercise_id is None and exercises:
-        selected_exercise_id = exercises[0]["ExerciseID"]
-
     current_prs = personal_records_repo.list_current_best_for_user(user_id)
+
+    # Default to an exercise the user actually holds a PR on, when there is one.
+    selected_exercise_id = parse_optional_int(request.args.get("exercise_id"))
+    if selected_exercise_id is None:
+        if current_prs:
+            selected_exercise_id = current_prs[0]["ExerciseID"]
+        elif exercises:
+            selected_exercise_id = exercises[0]["ExerciseID"]
+
     pr_history = (
         personal_records_repo.list_history_for_exercise(user_id, selected_exercise_id)
         if selected_exercise_id

@@ -1,25 +1,66 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Profile{% endblock %}
+{% block heading %}Profile{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/profile.css') }}">{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7 col-lg-6">
-    <h1 class="h3 mb-3">Lifter Profile</h1>
-    <div class="card">
-      <div class="card-header">Account Information (UserID #{{ user.UserID }})</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('main.profile') }}">
-          <div class="mb-3">
-            <label for="name" class="form-label">Full Name</label>
-            <input type="text" class="form-control" id="name" name="name" value="{{ user.Name }}" maxlength="100" required>
-          </div>
-          <div class="mb-3">
-            <label for="email" class="form-label">Email Address</label>
-            <input type="email" class="form-control" id="email" name="email" value="{{ user.Email }}" maxlength="255" required>
-          </div>
-          <button type="submit" class="btn btn-primary">Save Changes</button>
-        </form>
+<div class="prof-grid">
+  <section>
+  {{ ui.section_head('Lifter Profile') }}
+  <div class="prof-identity">
+    <div class="prof-band wt-rings" aria-hidden="true"></div>
+    <div class="prof-id-body">
+      <div class="prof-avatar">{{ ui.avatar(user.Name, 'xl') }}</div>
+      <h2 class="prof-name">{{ user.Name }}</h2>
+      <p class="prof-email">{{ ui.icon('mail', 16) }} <span>{{ user.Email }}</span></p>
+      <div class="prof-chips">
+        <span class="wt-chip wt-chip--lime">{{ ui.icon('user', 14) }} Member</span>
+        <span class="wt-chip wt-chip--outline">UserID #{{ user.UserID }}</span>
       </div>
     </div>
+  </div>
+  </section>
+
+  <div class="prof-side">
+    <section>
+      {{ ui.section_head('Account details') }}
+      <div class="wt-card prof-card">
+        <p class="prof-card-intro">Your name appears in the top bar and your email is what you sign in with.</p>
+        <form method="post" action="{{ url_for('main.profile') }}" class="prof-form">
+          <div class="prof-field">
+            <label for="name" class="form-label">Full Name</label>
+            <div class="prof-input">
+              {{ ui.icon('user', 18) }}
+              <input type="text" class="form-control" id="name" name="name" value="{{ user.Name }}" maxlength="100" autocomplete="name" required>
+            </div>
+          </div>
+          <div class="prof-field">
+            <label for="email" class="form-label">Email Address</label>
+            <div class="prof-input">
+              {{ ui.icon('mail', 18) }}
+              <input type="email" class="form-control" id="email" name="email" value="{{ user.Email }}" maxlength="255" autocomplete="email" required>
+            </div>
+          </div>
+          <div class="prof-actions">
+            <button type="submit" class="btn btn-primary">{{ ui.icon('check', 18) }} Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section>
+      {{ ui.section_head('Session') }}
+      <div class="wt-card prof-session">
+        <span class="wt-icon-tile wt-icon-tile--ghost">{{ ui.icon('lock', 20) }}</span>
+        <div class="prof-session-body">
+          <span class="prof-session-title">Signed in as {{ user.Email }}</span>
+          <span class="prof-session-meta">Log out to end this session on this device.</span>
+        </div>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button type="submit" class="btn btn-outline-secondary">{{ ui.icon('logout', 18) }} Log out</button>
+        </form>
+      </div>
+    </section>
   </div>
 </div>
 {% endblock %}

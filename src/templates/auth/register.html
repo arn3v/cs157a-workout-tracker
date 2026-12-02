@@ -1,34 +1,81 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Register{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auth.css') }}">{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6 col-lg-5">
-    <div class="card">
-      <div class="card-header">Create Lifter Account</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('auth.register') }}">
-          <div class="mb-3">
-            <label for="name" class="form-label">Full Name</label>
-            <input type="text" class="form-control" id="name" name="name" value="{{ name }}" maxlength="100" required autofocus>
-          </div>
-          <div class="mb-3">
-            <label for="email" class="form-label">Email Address</label>
-            <input type="email" class="form-control" id="email" name="email" value="{{ email }}" maxlength="255" required>
-          </div>
-          <div class="mb-3">
-            <label for="password" class="form-label">Password (min 6 characters)</label>
-            <input type="password" class="form-control" id="password" name="password" minlength="6" required>
-          </div>
-          <div class="d-grid gap-2">
-            <button type="submit" class="btn btn-primary">Register</button>
-          </div>
-        </form>
-        <hr class="my-3">
-        <p class="mb-0 small text-muted">
-          Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>.
-        </p>
+<div class="auth-shell">
+  <aside class="auth-brand auth-brand--mint wt-rings">
+    <a class="auth-mark" href="{{ url_for('main.index') }}">
+      <span class="auth-mark-tile">{{ ui.icon('logo', 22) }}</span>
+      Workout Tracker
+    </a>
+    <p class="auth-headline"><span>Start the log.</span> <span>Stack the progress.</span></p>
+    <p class="auth-lede">Create a lifter account and your workouts, programs and records stay private to you from the first set.</p>
+    <ul class="auth-features">
+      <li class="auth-feature">
+        <span class="auth-feature-tile">{{ ui.icon('layers', 20) }}</span>
+        <span>
+          <span class="auth-feature-title">Follow a program</span>
+          <span class="auth-feature-meta">Tie workouts to a training program and keep each block organized.</span>
+        </span>
+      </li>
+      <li class="auth-feature">
+        <span class="auth-feature-tile">{{ ui.icon('dumbbell', 20) }}</span>
+        <span>
+          <span class="auth-feature-title">Your exercise library</span>
+          <span class="auth-feature-meta">Exercises tagged by muscle group, searchable from anywhere.</span>
+        </span>
+      </li>
+      <li class="auth-feature">
+        <span class="auth-feature-tile">{{ ui.icon('trending', 20) }}</span>
+        <span>
+          <span class="auth-feature-title">Records that update themselves</span>
+          <span class="auth-feature-meta">New personal records are picked up as soon as you log them.</span>
+        </span>
+      </li>
+    </ul>
+    <div class="auth-motif" aria-hidden="true">
+      <div class="auth-motif-label">
+        <span class="wt-eyebrow">Day one</span>
+        <span class="auth-motif-title">Every bar starts<br>with a first set.</span>
+      </div>
+      <div class="auth-motif-bars">
+        <span class="is-on" style="--h: 22%"></span><span style="--h: 8%"></span><span style="--h: 8%"></span><span style="--h: 8%"></span><span style="--h: 8%"></span><span style="--h: 8%"></span><span style="--h: 8%"></span>
       </div>
     </div>
-  </div>
+  </aside>
+
+  <section class="auth-form-panel">
+    <div class="auth-form-inner">
+      <span class="wt-eyebrow">Get started</span>
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-sub">Name, email and a password is all it takes.</p>
+      <form method="post" action="{{ url_for('auth.register') }}">
+        <div class="auth-field">
+          <label for="name" class="form-label">Full Name</label>
+          <div class="auth-input">
+            {{ ui.icon('user', 18) }}
+            <input type="text" class="form-control" id="name" name="name" value="{{ name }}" maxlength="100" placeholder="Your full name" autocomplete="name" required autofocus>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="email" class="form-label">Email Address</label>
+          <div class="auth-input">
+            {{ ui.icon('mail', 18) }}
+            <input type="email" class="form-control" id="email" name="email" value="{{ email }}" maxlength="255" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="password" class="form-label">Password (min 6 characters)</label>
+          <div class="auth-input">
+            {{ ui.icon('lock', 18) }}
+            <input type="password" class="form-control" id="password" name="password" minlength="6" placeholder="At least 6 characters" autocomplete="new-password" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg auth-submit">Register {{ ui.icon('arrow-right', 18) }}</button>
+      </form>
+      <p class="auth-switch">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+    </div>
+  </section>
 </div>
 {% endblock %}

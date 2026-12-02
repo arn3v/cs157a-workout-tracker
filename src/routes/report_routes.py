@@ -39,8 +39,13 @@ def index():
 
     # Report parameters
     pr_exercise_id = parse_optional_int(request.args.get("pr_exercise_id"))
-    if pr_exercise_id is None and exercises:
-        pr_exercise_id = exercises[0]["ExerciseID"]
+    if pr_exercise_id is None:
+        # Default to an exercise the user actually holds a PR on, when there is one.
+        current_prs = personal_records_repo.list_current_best_for_user(user_id)
+        if current_prs:
+            pr_exercise_id = current_prs[0]["ExerciseID"]
+        elif exercises:
+            pr_exercise_id = exercises[0]["ExerciseID"]
 
     program_id = parse_optional_int(request.args.get("program_id"))
     if program_id is None and programs:
