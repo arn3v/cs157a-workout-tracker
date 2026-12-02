@@ -291,11 +291,16 @@ def personal_records():
         except (ValidationError, DatabaseConstraintError) as err:
             flash(str(err), "danger")
 
-    selected_exercise_id = parse_optional_int(request.args.get("exercise_id"))
-    if selected_exercise_id is None and exercises:
-        selected_exercise_id = exercises[0]["ExerciseID"]
-
     current_prs = personal_records_repo.list_current_best_for_user(user_id)
+
+    # Default to an exercise the user actually holds a PR on, when there is one.
+    selected_exercise_id = parse_optional_int(request.args.get("exercise_id"))
+    if selected_exercise_id is None:
+        if current_prs:
+            selected_exercise_id = current_prs[0]["ExerciseID"]
+        elif exercises:
+            selected_exercise_id = exercises[0]["ExerciseID"]
+
     pr_history = (
         personal_records_repo.list_history_for_exercise(user_id, selected_exercise_id)
         if selected_exercise_id
