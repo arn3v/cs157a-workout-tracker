@@ -1,41 +1,63 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Edit Set{% endblock %}
+{% block heading %}Edit Set{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/workouts.css') }}">{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6">
-    <h1 class="h3 mb-3">Edit Set #{{ set_row.SetID }} (Workout #{{ set_row.WorkoutID }})</h1>
-    <div class="card">
-      <div class="card-body">
-        <form method="post" action="{{ url_for('workouts.edit_set', set_id=set_row.SetID) }}">
-          <div class="mb-3">
-            <label for="exercise_id" class="form-label">Exercise</label>
-            <select class="form-select" id="exercise_id" name="exercise_id" required>
-              {% for ex in exercises %}
-              <option value="{{ ex.ExerciseID }}" {% if set_row.ExerciseID == ex.ExerciseID %}selected{% endif %}>
-                {{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})
-              </option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="mb-3">
-            <label for="set_number" class="form-label">Set Number</label>
-            <input type="number" class="form-control" id="set_number" name="set_number" min="1" value="{{ set_row.SetNumber }}" required>
-          </div>
-          <div class="mb-3">
-            <label for="weight" class="form-label">Weight (lb)</label>
-            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="weight" name="weight" value="{{ set_row.Weight }}" required>
-          </div>
-          <div class="mb-3">
-            <label for="reps" class="form-label">Reps</label>
-            <input type="number" min="1" max="500" class="form-control" id="reps" name="reps" value="{{ set_row.Reps }}" required>
-          </div>
-          <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Save Set</button>
-            <a href="{{ url_for('workouts.detail', workout_id=set_row.WorkoutID) }}" class="btn btn-outline-secondary">Cancel</a>
-          </div>
-        </form>
+{% set current_ex = exercises | selectattr('ExerciseID', 'equalto', set_row.ExerciseID) | first %}
+<div class="wk-narrow">
+  <a href="{{ url_for('workouts.detail', workout_id=set_row.WorkoutID) }}" class="wt-section-link wk-back">{{ ui.icon('arrow-left', 15) }} Back to workout #{{ set_row.WorkoutID }}</a>
+
+  <div class="wt-card wk-editset">
+    <div class="wk-editset-context">
+      <span class="wt-icon-tile wt-icon-tile--lime">{{ ui.icon('dumbbell', 20) }}</span>
+      <div class="wk-editset-context-body">
+        <span class="wt-eyebrow">Set #{{ set_row.SetID }} &middot; Workout #{{ set_row.WorkoutID }}</span>
+        <span class="wk-editset-ex">{{ current_ex.Name if current_ex else 'Exercise' }}</span>
+        <span class="wk-editset-meta">
+          {%- if workout %}{{ workout.ProgramName }} &middot; {% endif -%}
+          {{ set_row.WorkoutDate }} &middot; currently {{ set_row.Weight }} lb &times; {{ set_row.Reps }}
+        </span>
       </div>
     </div>
+
+    <form method="post" action="{{ url_for('workouts.edit_set', set_id=set_row.SetID) }}" class="wk-editset-form">
+      <div class="mb-3">
+        <label for="exercise_id" class="form-label">Exercise</label>
+        <select class="form-select" id="exercise_id" name="exercise_id" required>
+          {% for ex in exercises %}
+          <option value="{{ ex.ExerciseID }}" {% if set_row.ExerciseID == ex.ExerciseID %}selected{% endif %}>
+            {{ ex.Name }} ({{ ex.MuscleGroup }} - {{ ex.Equipment }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="wk-editset-row">
+        <div>
+          <label for="set_number" class="form-label">Set Number</label>
+          <input type="number" class="form-control" id="set_number" name="set_number" min="1" value="{{ set_row.SetNumber }}" required>
+        </div>
+        <div>
+          <label for="weight" class="form-label">Weight</label>
+          <div class="wk-suffix">
+            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="weight" name="weight" value="{{ set_row.Weight }}" required>
+            <span class="wk-suffix-unit">lb</span>
+          </div>
+        </div>
+        <div>
+          <label for="reps" class="form-label">Reps</label>
+          <div class="wk-suffix">
+            <input type="number" min="1" max="500" class="form-control" id="reps" name="reps" value="{{ set_row.Reps }}" required>
+            <span class="wk-suffix-unit">reps</span>
+          </div>
+        </div>
+      </div>
+      <p class="wk-editset-hint">{{ ui.icon('info', 14) }} Saving re-checks this set against your personal records.</p>
+      <div class="wk-editset-actions">
+        <a href="{{ url_for('workouts.detail', workout_id=set_row.WorkoutID) }}" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">{{ ui.icon('check', 16) }}Save Set</button>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}

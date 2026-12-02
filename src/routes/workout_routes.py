@@ -135,6 +135,18 @@ def detail(workout_id: int):
     programs = programs_repo.list_all_with_usage(user_id)
     exercises = exercises_repo.search_filter_sort(sort_by="name_asc")
     total_volume = sum((s["SetVolume"] for s in data["sets"]), 0)
+
+    # Flag sets in this session that are still the user's current best for that exercise.
+    current_best = {
+        (pr["ExerciseID"], pr["Weight"], pr["Reps"], pr["DateAchieved"])
+        for pr in personal_records_repo.list_current_best_for_user(user_id)
+    }
+    workout_date = data["workout"]["Date"]
+    pr_set_ids = {
+        s["SetID"]
+        for s in data["sets"]
+        if (s["ExerciseID"], s["Weight"], s["Reps"], workout_date) in current_best
+    }
     return render_template(
         "workouts/detail.html",
         workout=data["workout"],
@@ -142,6 +154,7 @@ def detail(workout_id: int):
         programs=programs,
         exercises=exercises,
         total_volume=total_volume,
+        pr_set_ids=pr_set_ids,
     )
 
 
@@ -233,7 +246,10 @@ def edit_set(set_id: int):
         except (ValidationError, DatabaseConstraintError) as err:
             flash(str(err), "danger")
 
-    return render_template("workouts/edit_set.html", set_row=existing, exercises=exercises)
+    workout = workouts_repo.get_by_id_for_user(existing["WorkoutID"], user_id)
+    return render_template(
+        "workouts/edit_set.html", set_row=existing, exercises=exercises, workout=workout
+    )
 
 
 @workout_bp.route("/sets/<int:set_id>/delete", methods=["POST"])
