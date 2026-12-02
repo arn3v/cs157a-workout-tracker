@@ -11,10 +11,9 @@
 
 ## Pre-Presentation Setup (Do 5 Minutes Before Starting)
 
-1. Start Docker / Colima and launch the application:
+1. Start Docker / Colima and launch the application against a freshly reset disposable demo database (`workout_tracker_demo`):
    ```bash
-   docker compose up --build -d
-   ./scripts/init_db.sh
+   ./scripts/init_db.sh && docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
    ```
 2. Confirm `http://localhost:5050/login` loads cleanly in the browser.
 3. Keep a terminal tab ready only if showing `db/queries.sql` or `git log` briefly.

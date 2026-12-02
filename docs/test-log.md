@@ -92,3 +92,15 @@
 - **Container Pytest:** `docker compose exec -T app python -m pytest -q` -> **20 passed in 1.87s**.
 - **Host Pytest:** `.venv/bin/python -m pytest -q` -> **20 passed in 1.85s**.
 - **Query Script Check:** `db/queries.sql` exited with code 0.
+
+---
+
+## 5. Disposable Demo Reset & PR Banner Repeatability (2026-12-01)
+
+- **Scope Guard Check:** `./scripts/init_db.sh workout_tracker` exited non-zero and refused to reset the non-disposable `workout_tracker` database.
+- **Pre-Demo Command:** `./scripts/init_db.sh && docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d`
+- **PR History Preservation & Repeatable Reset Check:**
+  1. Logged `Back Squat 275.00 lb x 3` as Alex Rivera (`workout_tracker_demo`) -> triggered `"New PR achieved on Back Squat: 275.00 lb x 3 reps"`.
+  2. Deleted the rehearsal workout and logged `275.00 lb x 3` again without resetting -> PR history stayed intact (`PersonalRecords` kept `275.00 x 3`), so no duplicate PR banner fired.
+  3. Ran `./scripts/init_db.sh` (restoring Alex's `Back Squat` PR in `workout_tracker_demo` to `265.00 x 3` while leaving `workout_tracker` untouched) and logged `275.00 lb x 3` -> banner `"New PR achieved on Back Squat: 275.00 lb x 3 reps (2026-12-02)!"` triggered as expected.
+  4. Ran `./scripts/init_db.sh` again to leave `workout_tracker_demo` at `265.00 x 3` for class.

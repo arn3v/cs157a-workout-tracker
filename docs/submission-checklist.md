@@ -8,7 +8,7 @@
 
 - **Slot Status:** **Confirmed** for Section 04 (10–15 minutes, working application required).
 - **Pre-Class Readiness:**
-  - [ ] Start Docker (`colima start` if needed, then `docker compose up --build -d`) and run `./scripts/init_db.sh` before class so seed data is fresh.
+  - [ ] Start Docker (`colima start` if needed) and run `./scripts/init_db.sh && docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d` before class so the disposable `workout_tracker_demo` database has fresh seed data (`Back Squat` PR at `265 lb x 3`).
   - [ ] Confirm `http://localhost:5050` loads `alex.rivera@example.com` / `demo1234`.
   - [ ] Upload `docs/Workout_Tracker_Presentation.pptx` to Google Slides (or open in PowerPoint) and verify all 16 slides display cleanly.
   - [ ] Rehearse the 12-minute timed script (`docs/demo-script.md`) **without reading notes**.

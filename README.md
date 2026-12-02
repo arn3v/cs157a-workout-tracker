@@ -63,7 +63,7 @@ cs157a-workout-tracker/
   docs/                    # ER diagram, BCNF write-up, report, slide outline, demo & test logs
   scripts/
     docker_init.sh         # First-boot container initializer for schema + seed data
-    init_db.sh             # One-command schema and seed reset script
+    init_db.sh             # Disposable demo database reset script (targets workout_tracker_demo)
 ```
 
 ## Dependencies & Database Configuration
@@ -121,12 +121,18 @@ If running against a local MySQL 8.0 installation instead of Docker:
    python -m src.app
    ```
 
-## Resetting & Reloading Schema and Seed Data
+## Resetting the Disposable Demo Database
 
-To reset the database back to the clean seeded state at any time (for example, before a demo):
+`scripts/init_db.sh` preserves the app's PR history behavior and refuses to wipe non-demo databases (such as `workout_tracker`). To reset the disposable `workout_tracker_demo` database back to the clean seeded state (`Back Squat` PR at `265.00 lb x 3`) and run the demo app against it:
 
 ```bash
-./scripts/init_db.sh
+./scripts/init_db.sh && docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+```
+
+To switch the container back to the primary `workout_tracker` database:
+
+```bash
+docker compose up -d
 ```
 
 Or rebuild the Docker volume from scratch:
