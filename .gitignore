@@ -23,5 +23,6 @@ htmlcov/
 .idea/
 .vscode/
 
-# Distribution archives
+# Distribution archives and local demo video recordings
 *.zip
+demo-clips/
