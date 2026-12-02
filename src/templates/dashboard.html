@@ -1,119 +1,259 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Dashboard{% endblock %}
+{% block heading %}Training Dashboard{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/dashboard.css') }}">{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-  <div>
-    <h1 class="h3 mb-1">Training Dashboard</h1>
-    <p class="text-muted mb-0">Signed in as {{ session.get('user_name') }} ({{ session.get('user_email') }})</p>
-  </div>
-  <div class="d-flex gap-2">
-    <a href="{{ url_for('workouts.new_workout') }}" class="btn btn-primary">+ Log Workout</a>
-    <a href="{{ url_for('reports.index') }}" class="btn btn-outline-dark">Reports &amp; Custom Search</a>
+{% set tones = ['lime', 'mint', 'stone'] %}
+<div class="dash-toolbar">
+  <p class="dash-signed">Signed in as <span>{{ session.get('user_name') }}</span> ({{ session.get('user_email') }})</p>
+  <div class="dash-actions">
+    <a href="{{ url_for('workouts.new_workout') }}" class="btn btn-sm btn-outline-secondary">{{ ui.icon('plus', 16) }} Log Workout</a>
+    <a href="{{ url_for('reports.index') }}" class="btn btn-sm btn-outline-secondary">{{ ui.icon('chart', 16) }} Reports &amp; Custom Search</a>
   </div>
 </div>
 
-<div class="row g-3 mb-4">
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <div class="text-muted small">Total Workouts Logged</div>
-        <div class="stat-value">{{ total_workouts }}</div>
-      </div>
+<div class="dash-row dash-row--1">
+  <section class="dash-activity" aria-labelledby="dash-activity-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="dash-activity-title">Activity</h2>
+      <a class="wt-section-link" href="{{ url_for('reports.index') }}">{{ ui.icon('sliders', 16) }}&nbsp;Monthly {{ ui.icon('chevron-right', 16) }}</a>
     </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <div class="text-muted small">Exercises with a PR</div>
-        <div class="stat-value">{{ current_prs | length }}</div>
-      </div>
+    <div class="wt-card dash-panel dash-panel--chart">
+      {% if activity_bars %}
+        {{ ui.pill_bars(activity_bars) }}
+      {% else %}
+        {{ ui.empty('chart', 'No activity yet', 'Workouts per month appear here once you log a session.') }}
+      {% endif %}
     </div>
-  </div>
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <div class="text-muted small">Months Trained</div>
-        <div class="stat-value">{{ monthly_counts | length }}</div>
-      </div>
+  </section>
+
+  <section class="dash-overview" aria-labelledby="dash-overview-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="dash-overview-title">Overview</h2>
+      <span class="dash-head-note">Volume by muscle</span>
     </div>
-  </div>
+    <div class="wt-card dash-panel dash-donut-panel">
+      {% if overview.legend %}
+        {{ ui.donut(overview.segments, overview.total_compact, 'lb lifted') }}
+        <ul class="dash-legend">
+          {% for item in overview.legend %}
+          <li>
+            <span class="dash-legend-name"><span class="wt-dot wt-dot--{{ item.tone }}"></span>{{ item.name }}</span>
+            <span class="dash-legend-row">
+              <strong>{{ '%.1f' | format(item.pct) }}%</strong>
+              <span class="dash-legend-vol">{{ fmt_num(item.volume) }} lb</span>
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        {{ ui.empty('target', 'No volume yet', 'Your split across muscle groups shows up after weighted sets are logged.') }}
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="dash-prs" aria-labelledby="dash-prs-title">
+    {{ ui.section_head('Current Best PRs', url_for('workouts.personal_records'), 'PR History') }}
+    {% if current_prs %}
+    <div class="dash-pr-strip" tabindex="0" aria-label="Current best personal records">
+      {% for pr in current_prs %}
+      {% set tone = tones[loop.index0 % 3] %}
+      {% set hist = pr_history.get(pr.ExerciseID, []) %}
+      <article class="wt-card wt-card--{{ tone }} wt-rings dash-pr-card">
+        <div class="dash-pr-top">
+          <h3 class="dash-pr-name">{{ pr.ExerciseName }}</h3>
+          <p class="dash-pr-lift" title="{{ pr.Weight }} lb x {{ pr.Reps }} reps"><strong>{{ fmt_weight(pr.Weight) }}</strong> lb x {{ pr.Reps }}</p>
+          <span class="wt-chip wt-chip--ink">{{ ui.icon('trophy', 13) }} {{ fmt_date(pr.DateAchieved) }}</span>
+        </div>
+        {% if hist | length > 1 %}
+        <div class="dash-pr-spark">{{ ui.sparkline(hist, 'ink') }}</div>
+        {% else %}
+        <div class="dash-pr-foot">{{ pr.MuscleGroup }}</div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="wt-card dash-panel dash-panel--chart">
+      {{ ui.empty('trophy', 'No PRs yet', 'Your heaviest set for each exercise will show up here after you log a workout.') }}
+    </div>
+    {% endif %}
+  </section>
 </div>
 
-<div class="row g-4">
-  <div class="col-lg-7">
-    <div class="card">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Recent Workouts</span>
-        <a href="{{ url_for('workouts.list_workouts') }}" class="btn btn-sm btn-outline-primary">View All</a>
+<div class="dash-row dash-row--2">
+  <section class="dash-month" aria-labelledby="dash-month-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="dash-month-title">At a Glance</h2>
+    </div>
+    <div class="dash-portraits">
+      <div class="wt-card wt-card--lime wt-rings wt-framed dash-portrait">
+        <span class="wt-icon-tile wt-icon-tile--ink wt-icon-tile--sm">{{ ui.icon('calendar', 18) }}</span>
+        {% if activity_bars %}
+        <div class="dash-portrait-spark" title="Workouts per month">{{ ui.sparkline(activity_bars | map(attribute='value') | list, 'ink') }}</div>
+        {% endif %}
+        <div class="dash-portrait-body">
+          <span class="dash-portrait-value">{{ fmt_num(total_workouts) }}</span>
+          <span class="dash-portrait-label">Total Workouts Logged</span>
+        </div>
+        <span class="wt-chip wt-chip--ink">Months Trained {{ monthly_counts | length }}</span>
       </div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Program</th>
-              <th>Sets</th>
-              <th title="Sum of weight x reps across all sets">Volume (lb)</th>
-              <th>Notes</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for w in recent_workouts %}
-            <tr>
-              <td class="text-nowrap">{{ w.Date }}</td>
-              <td>{{ w.ProgramName }}</td>
-              <td>{{ w.SetCount }}</td>
-              <td>{{ '%.0f'|format(w.SessionVolume) }}</td>
-              <td class="text-truncate" style="max-width: 180px;">{{ w.Notes }}</td>
-              <td class="text-end">
-                <a href="{{ url_for('workouts.detail', workout_id=w.WorkoutID) }}" class="btn btn-sm btn-outline-secondary">Open</a>
-              </td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="6" class="text-center text-muted py-4">No workouts logged yet. Click <strong>+ Log Workout</strong> to add your first session.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      <div class="wt-card wt-card--mint wt-rings wt-framed dash-portrait">
+        <span class="wt-icon-tile wt-icon-tile--ink wt-icon-tile--sm">{{ ui.icon('trophy', 18) }}</span>
+        {% if current_prs %}
+        {% set top_weight = heaviest.Weight | float if heaviest and heaviest.Weight | float > 0 else 1 %}
+        <ul class="dash-portrait-bars" aria-label="Current PR weights">
+          {% for pr in current_prs[:4] %}
+          <li title="{{ pr.ExerciseName }}: {{ fmt_weight(pr.Weight) }} lb"><span class="dash-portrait-bar-label">{{ pr.ExerciseName }}</span><span class="dash-portrait-bar"><span style="width: {{ [((pr.Weight | float) / top_weight * 100), 6] | max | round(1) }}%"></span></span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <div class="dash-portrait-body">
+          <span class="dash-portrait-value">{{ current_prs | length }}</span>
+          <span class="dash-portrait-label">Exercises with a PR</span>
+        </div>
+        {% if current_prs %}
+        <span class="wt-chip wt-chip--ink" title="{{ fmt_date(current_prs[0].DateAchieved) }}">Latest {{ fmt_date(current_prs[0].DateAchieved)[:-5] }}</span>
+        {% else %}
+        <span class="wt-chip wt-chip--ink">None yet</span>
+        {% endif %}
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="col-lg-5">
-    <div class="card">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Current Best PRs</span>
-        <a href="{{ url_for('workouts.personal_records') }}" class="btn btn-sm btn-outline-primary">PR History</a>
+  <section class="dash-recent" aria-labelledby="dash-recent-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="dash-recent-title">Recent Workouts</h2>
+      <a class="wt-section-link" href="{{ url_for('workouts.list_workouts') }}">View All {{ ui.icon('chevron-right', 16) }}</a>
+    </div>
+    <div class="wt-card dash-panel dash-recent-panel">
+      {% if recent_workouts %}
+      <ul class="wt-list">
+        {% for w in recent_workouts %}
+        {% set icons = ['dumbbell', 'flame', 'activity'] %}
+        <li>
+          <a class="wt-list-row" href="{{ url_for('workouts.detail', workout_id=w.WorkoutID) }}" title="Open workout from {{ w.Date }}">
+            <span class="wt-icon-tile wt-icon-tile--sm wt-icon-tile--{{ tones[loop.index0 % 3] }}">{{ ui.icon(icons[loop.index0 % 3], 18) }}</span>
+            <span class="wt-list-body">
+              <span class="wt-list-title">{{ w.ProgramName }}</span>
+              <span class="wt-list-meta"><time datetime="{{ w.Date }}">{{ fmt_date(w.Date) }}</time> · {{ w.SetCount }} set{{ '' if w.SetCount == 1 else 's' }}{% if w.Notes %} · <span class="dash-note">{{ w.Notes }}</span>{% endif %}</span>
+            </span>
+            <span class="wt-list-trail" title="Sum of weight x reps across all sets">{{ fmt_num(w.SessionVolume) }} <span class="dash-unit">lb</span></span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="wt-empty">
+        <span class="wt-icon-tile wt-icon-tile--ghost">{{ ui.icon('dumbbell', 22) }}</span>
+        <p class="wt-empty-title">No workouts logged yet</p>
+        <p class="wt-empty-text">Log your first session to start tracking volume, PRs and streaks.</p>
+        <a href="{{ url_for('workouts.new_workout') }}" class="btn btn-primary btn-sm mt-2">{{ ui.icon('plus', 16) }} Log Workout</a>
       </div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Exercise</th>
-              <th>Weight</th>
-              <th>Reps</th>
-              <th>Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for pr in current_prs %}
-            <tr>
-              <td>{{ pr.ExerciseName }}</td>
-              <td><strong>{{ pr.Weight }}</strong> lb</td>
-              <td>{{ pr.Reps }}</td>
-              <td class="text-nowrap">{{ pr.DateAchieved }}</td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="4" class="text-center text-muted py-4">No PRs yet. Your heaviest set for each exercise will show up here after you log a workout.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="dash-trend" aria-labelledby="dash-trend-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="dash-trend-title">Volume Trend</h2>
+      {% if trend %}<span class="dash-head-note">Last {{ trend.count }} session{{ '' if trend.count == 1 else 's' }}</span>{% endif %}
+    </div>
+    <div class="wt-card dash-panel dash-trend-panel">
+      {% if trend %}
+      <div class="dash-chart" role="img" aria-label="Session volume for the last {{ trend.count }} workouts, latest {{ trend.last_value }} lb on {{ trend.last_date }}, peak {{ trend.peak }} lb">
+        <div class="dash-chart-y" aria-hidden="true">
+          {% for t in trend.ticks %}<span style="top: {{ t.y | round(2) }}%">{{ t.text }}</span>{% endfor %}
+        </div>
+        <div class="dash-chart-plot" aria-hidden="true">
+          {% for t in trend.ticks %}<span class="dash-chart-grid" style="top: {{ t.y | round(2) }}%"></span>{% endfor %}
+          <span class="dash-chart-guide" style="left: {{ trend.last_x }}%"></span>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="dash-area" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#dcf896" stop-opacity="0.22"/>
+                <stop offset="1" stop-color="#dcf896" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path class="dash-chart-area" d="{{ trend.area }}"/>
+            <path class="dash-chart-line" d="{{ trend.path }}" vector-effect="non-scaling-stroke"/>
+          </svg>
+          {% for x, y in trend.points %}{% if not loop.last %}<span class="dash-chart-pt" style="left: {{ x }}%; top: {{ y }}%"></span>{% endif %}{% endfor %}
+          <span class="dash-chart-dot" style="left: {{ trend.last_x }}%; top: {{ trend.last_y }}%"></span>
+          <span class="dash-chart-callout{% if trend.callout_low %} is-low{% endif %}" style="left: {{ trend.last_x }}%; top: {{ trend.last_y }}%">{{ trend.last_value }} lb</span>
+        </div>
+        <div class="dash-chart-x" aria-hidden="true">
+          {% for l in trend.x_labels %}<span class="{% if l.last %}is-active{% endif %}" style="left: {{ l.x }}%">{{ l.text }}</span>{% endfor %}
+        </div>
+      </div>
+      {% else %}
+        {{ ui.empty('trending', 'No sessions to chart', 'Session volume over time appears once you log workouts.') }}
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+<div class="dash-row dash-row--3">
+  <section class="dash-totals" aria-labelledby="dash-totals-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="dash-totals-title">Totals</h2>
+      <span class="dash-head-note">All time</span>
+    </div>
+    <div class="dash-total-stack">
+      <div class="wt-card wt-card--lime wt-rings wt-framed dash-total">
+        <span class="wt-icon-tile wt-icon-tile--ink">{{ ui.icon('layers', 20) }}</span>
+        <div class="dash-total-body">
+          <span class="dash-total-label">Lifetime volume</span>
+          <span class="dash-total-value">{{ fmt_num(lifetime_volume) }} <small>lb</small></span>
+        </div>
+        <span class="wt-chip wt-chip--ink">{{ fmt_num(total_sets) }} set{{ '' if total_sets == 1 else 's' }}</span>
+      </div>
+      <div class="wt-card wt-card--mint wt-rings wt-framed dash-total">
+        <span class="wt-icon-tile wt-icon-tile--ink">{{ ui.icon('zap', 20) }}</span>
+        <div class="dash-total-body">
+          {% if heaviest %}
+          <span class="dash-total-label" title="Heaviest lift: {{ heaviest.ExerciseName }}">{{ heaviest.ExerciseName }}</span>
+          <span class="dash-total-value">{{ fmt_weight(heaviest.Weight) }} <small>lb x {{ heaviest.Reps }}</small></span>
+          {% else %}
+          <span class="dash-total-label">Heaviest lift</span>
+          <span class="dash-total-value">0 <small>lb</small></span>
+          {% endif %}
+        </div>
+        <span class="wt-chip wt-chip--ink">{{ 'Heaviest' if heaviest else 'No PRs yet' }}</span>
       </div>
     </div>
-  </div>
+  </section>
+
+  <section class="dash-due" aria-labelledby="dash-due-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="dash-due-title">Due for a Session</h2>
+      <a class="wt-section-link" href="{{ url_for('reports.index') }}">Neglected report {{ ui.icon('chevron-right', 16) }}</a>
+    </div>
+    {% if due_exercises %}
+    <ol class="dash-timeline">
+      {% for ex in due_exercises %}
+      <li class="dash-step{% if loop.first %} is-active{% endif %}">
+        <span class="dash-step-label">{% if ex.days is not none %}Last trained {{ ex.last }}{% else %}Never logged{% endif %}</span>
+        <a class="dash-due-card{% if loop.first %} wt-card--mint{% endif %}" href="{{ url_for('workouts.new_workout') }}" title="Log a workout with {{ ex.name }}">
+          <span class="dash-due-check">{{ ui.icon('check' if loop.first else 'clock', 14) }}</span>
+          <span class="dash-due-body">
+            <span class="dash-due-name">{{ ex.name }}</span>
+            <span class="dash-due-meta">
+              {% if ex.days is not none %}<strong>{{ ex.days }}</strong> days since{% else %}<strong>New</strong> to your log{% endif %}
+            </span>
+            <span class="dash-due-muscle">{{ ex.muscle }} · {{ ex.equipment }}</span>
+          </span>
+          <span class="dash-due-go">{{ ui.icon('arrow-up-right', 16) }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="wt-card dash-panel">
+      {{ ui.empty('check', 'Nothing overdue', 'Every exercise in the library has been trained in the last three weeks.') }}
+    </div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
