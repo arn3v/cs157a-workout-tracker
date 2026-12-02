@@ -1,129 +1,163 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Personal Records{% endblock %}
-{% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Personal Records</h1>
-  <span class="small text-muted">PRs record automatically when a set beats prior Weight or Reps at equal Weight.</span>
-</div>
+{% block heading %}Personal Records{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/records.css') }}">{% endblock %}
 
-<div class="row g-4">
-  <div class="col-lg-7">
-    <div class="card mb-4">
-      <div class="card-header">Current Best PR per Exercise</div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Exercise</th>
-              <th>Muscle Group</th>
-              <th>Best Weight</th>
-              <th>Reps</th>
-              <th>Date Achieved</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for pr in current_prs %}
-            <tr>
-              <td>
-                <a href="{{ url_for('workouts.personal_records', exercise_id=pr.ExerciseID) }}">
-                  <strong>{{ pr.ExerciseName }}</strong>
-                </a>
-              </td>
-              <td>{{ pr.MuscleGroup }}</td>
-              <td>{{ pr.Weight }} lb</td>
-              <td>{{ pr.Reps }}</td>
-              <td>{{ pr.DateAchieved }}</td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="5" class="text-center text-muted py-4">No personal records logged yet.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+{% macro lb(v) -%}
+{%- set f = v | float -%}
+{%- if f == (f | round(0)) -%}{{ '{:,.0f}'.format(f) }}{%- else -%}{{ '{:,.2f}'.format(f) }}{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+{% set tones = ['lime', 'mint', 'stone'] %}
+{% set best_ids = current_prs | map(attribute='RecordID') | list %}
+{% set ns = namespace(selected=None) %}
+{% for ex in exercises %}{% if ex.ExerciseID == selected_exercise_id %}{% set ns.selected = ex %}{% endif %}{% endfor %}
+{% set history_desc = pr_history | reverse | list %}
+
+<section class="pr-section" aria-labelledby="pr-bests-title">
+  <div class="wt-section-head">
+    <h2 class="wt-section-title" id="pr-bests-title">Current Bests</h2>
+    <span class="pr-note">{{ ui.icon('info', 15) }} PRs record automatically when a set beats prior Weight or Reps at equal Weight.</span>
+  </div>
+
+  {% if current_prs %}
+  <div class="pr-bests">
+    {% for pr in current_prs %}
+    {% set tone = tones[loop.index0 % 3] %}
+    <a class="wt-card wt-card--{{ tone }} wt-rings pr-best{% if pr.ExerciseID == selected_exercise_id %} wt-framed is-selected{% endif %}"
+       href="{{ url_for('workouts.personal_records', exercise_id=pr.ExerciseID) }}"
+       aria-label="{{ pr.ExerciseName }} history">
+      <div class="pr-best-top">
+        <div class="pr-best-name">
+          <span class="pr-best-title">{{ pr.ExerciseName }}</span>
+          <span class="pr-best-meta">{{ pr.MuscleGroup }}{% if pr.Equipment %} · {{ pr.Equipment }}{% endif %}</span>
+        </div>
+        <span class="wt-icon-tile wt-icon-tile--ink wt-icon-tile--sm">{{ ui.icon('trophy', 18) }}</span>
       </div>
+      <div class="pr-best-figure">
+        <span class="wt-stat-value">{{ lb(pr.Weight) }}<span class="wt-stat-unit">lb</span></span>
+        <span class="pr-best-reps">x {{ pr.Reps }} reps</span>
+      </div>
+      <div class="pr-best-foot">
+        <span class="wt-chip wt-chip--ink">{{ ui.icon('calendar', 13) }} {{ pr.DateAchieved }}</span>
+        <span class="pr-best-go">{{ ui.icon('arrow-up-right', 18) }}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="wt-card">
+    {{ ui.empty('trophy', 'No personal records logged yet.', 'Log a workout or add a historical PR below and your best lifts will show up here.') }}
+  </div>
+  {% endif %}
+</section>
+
+<div class="pr-layout">
+  <section class="pr-history" aria-labelledby="pr-history-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="pr-history-title">PR History</h2>
+      <span class="wt-chip wt-chip--outline">{{ pr_history | length }} record{{ '' if pr_history | length == 1 else 's' }}</span>
     </div>
 
-    <div class="card">
-      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <span>PR Progression History</span>
-        <form method="get" action="{{ url_for('workouts.personal_records') }}" class="d-flex gap-2">
-          <select name="exercise_id" class="form-select form-select-sm" onchange="this.form.submit()">
+    <div class="wt-card wt-card--flush">
+      <div class="pr-history-bar">
+        <form method="get" action="{{ url_for('workouts.personal_records') }}" class="pr-filter">
+          <label for="pr_filter_ex" class="visually-hidden">Exercise</label>
+          <span class="pr-filter-icon" aria-hidden="true">{{ ui.icon('dumbbell', 18) }}</span>
+          <select id="pr_filter_ex" name="exercise_id" class="form-select form-select-sm pr-pill-select" onchange="this.form.submit()">
             {% for ex in exercises %}
             <option value="{{ ex.ExerciseID }}" {% if selected_exercise_id == ex.ExerciseID %}selected{% endif %}>{{ ex.Name }}</option>
             {% endfor %}
           </select>
-          <button type="submit" class="btn btn-sm btn-outline-primary">View</button>
+          <button type="submit" class="btn btn-sm btn-outline-secondary">View</button>
         </form>
+        {% if pr_history | length > 1 %}
+        {% set first_w = pr_history[0].Weight | float %}
+        {% set last_w = pr_history[-1].Weight | float %}
+        <div class="pr-trend">
+          <div class="pr-trend-spark">{{ ui.sparkline(pr_history | map(attribute='Weight') | list, 'lime') }}</div>
+          <span class="pr-trend-delta{% if last_w < first_w %} is-down{% endif %}">
+            {{ '+' if last_w >= first_w else '' }}{{ lb(last_w - first_w) }} lb
+            <span class="wt-muted">since first PR</span>
+          </span>
+        </div>
+        {% endif %}
       </div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Record ID</th>
-              <th>Exercise</th>
-              <th>Weight (lb)</th>
-              <th>Reps</th>
-              <th>Date</th>
-              <th class="text-end">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in pr_history %}
-            <tr>
-              <td class="text-muted">#{{ row.RecordID }}</td>
-              <td>{{ row.ExerciseName }}</td>
-              <td><strong>{{ row.Weight }}</strong></td>
-              <td>{{ row.Reps }}</td>
-              <td>{{ row.DateAchieved }}</td>
-              <td class="text-end">
-                <form method="post" action="{{ url_for('workouts.delete_personal_record', record_id=row.RecordID) }}" onsubmit="return confirm('Delete PR #{{ row.RecordID }}?');">
-                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
-              </td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="6" class="text-center text-muted py-4">No PR history for this exercise yet.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
 
-  <div class="col-lg-5">
-    <div class="card">
-      <div class="card-header">Record Historical PR Manually</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('workouts.personal_records') }}">
-          <div class="mb-3">
-            <label for="pr_ex" class="form-label">Exercise</label>
-            <select class="form-select" id="pr_ex" name="exercise_id" required>
-              {% for ex in exercises %}
-              <option value="{{ ex.ExerciseID }}" {% if selected_exercise_id == ex.ExerciseID %}selected{% endif %}>{{ ex.Name }} ({{ ex.Equipment }})</option>
-              {% endfor %}
-            </select>
+      {% if history_desc %}
+      <ol class="pr-timeline">
+        {% for row in history_desc %}
+        {% set is_best = row.RecordID in best_ids %}
+        {% set prev = history_desc[loop.index0 + 1] if not loop.last else None %}
+        <li class="pr-tl-row{% if is_best %} is-best{% endif %}">
+          <span class="pr-tl-node" aria-hidden="true"></span>
+          <div class="pr-tl-date">
+            <span class="pr-tl-day">{{ row.DateAchieved }}</span>
+            <span class="pr-tl-id">#{{ row.RecordID }}</span>
           </div>
-          <div class="mb-3">
-            <label for="pr_weight" class="form-label">Weight (lb)</label>
-            <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="pr_weight" name="weight" required>
+          <div class="pr-tl-body">
+            <span class="pr-tl-ex">{{ row.ExerciseName }}
+              {% if is_best %}<span class="wt-chip wt-chip--lime">{{ ui.icon('star', 12) }} Current best</span>{% endif %}
+            </span>
+            <span class="pr-tl-meta">{{ row.MuscleGroup }}
+              {% if prev %}
+                {% set dw = (row.Weight | float) - (prev.Weight | float) %}
+                {% if dw > 0 %} · <span class="wt-delta">+{{ lb(dw) }} lb</span>
+                {% elif dw < 0 %} · <span class="wt-delta wt-delta--down">{{ lb(dw) }} lb</span>
+                {% elif (row.Reps | int) != (prev.Reps | int) %} · <span class="wt-delta">{{ '+' if (row.Reps | int) > (prev.Reps | int) else '' }}{{ (row.Reps | int) - (prev.Reps | int) }} reps</span>
+                {% endif %}
+              {% else %} · <span class="wt-muted">first record</span>{% endif %}
+            </span>
           </div>
-          <div class="mb-3">
-            <label for="pr_reps" class="form-label">Reps</label>
-            <input type="number" min="1" max="500" class="form-control" id="pr_reps" name="reps" required>
+          <div class="pr-tl-figure">
+            <span class="pr-tl-weight">{{ lb(row.Weight) }}<small>lb</small></span>
+            <span class="pr-tl-reps">x {{ row.Reps }}</span>
           </div>
-          <div class="mb-3">
-            <label for="pr_date" class="form-label">Date Achieved</label>
-            <input type="date" class="form-control" id="pr_date" name="date_achieved" value="{{ today }}" required>
-          </div>
-          <div class="d-grid">
-            <button type="submit" class="btn btn-primary">Save PR Milestone</button>
-          </div>
-        </form>
-      </div>
+          <form method="post" action="{{ url_for('workouts.delete_personal_record', record_id=row.RecordID) }}" onsubmit="return confirm('Delete PR #{{ row.RecordID }}?');" class="pr-tl-action">
+            <button type="submit" class="wt-icon-btn wt-icon-btn--danger" aria-label="Delete PR #{{ row.RecordID }}" title="Delete PR #{{ row.RecordID }}">{{ ui.icon('trash', 16) }}</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      {{ ui.empty('trophy', 'No PR history for this exercise yet.', 'Pick another exercise above, or record a historical PR for ' ~ (ns.selected.Name if ns.selected else 'this exercise') ~ '.') }}
+      {% endif %}
     </div>
-  </div>
+  </section>
+
+  <aside class="pr-add" aria-labelledby="pr-add-title">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title" id="pr-add-title">Record Historical PR Manually</h2>
+    </div>
+    <div class="wt-card">
+      <form method="post" action="{{ url_for('workouts.personal_records') }}" class="pr-form">
+        <div class="pr-form-full">
+          <label for="pr_ex" class="form-label">Exercise</label>
+          <select class="form-select" id="pr_ex" name="exercise_id" required>
+            {% for ex in exercises %}
+            <option value="{{ ex.ExerciseID }}" {% if selected_exercise_id == ex.ExerciseID %}selected{% endif %}>{{ ex.Name }} ({{ ex.Equipment }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="pr_weight" class="form-label">Weight (lb)</label>
+          <input type="number" step="0.25" min="0" max="9999.99" class="form-control" id="pr_weight" name="weight" placeholder="0" required>
+        </div>
+        <div>
+          <label for="pr_reps" class="form-label">Reps</label>
+          <input type="number" min="1" max="500" class="form-control" id="pr_reps" name="reps" placeholder="0" required>
+        </div>
+        <div class="pr-form-full">
+          <label for="pr_date" class="form-label">Date Achieved</label>
+          <input type="date" class="form-control" id="pr_date" name="date_achieved" value="{{ today }}" required>
+        </div>
+        <div class="pr-form-full">
+          <button type="submit" class="btn btn-primary w-100">{{ ui.icon('trophy', 18) }} Save PR Milestone</button>
+        </div>
+      </form>
+    </div>
+  </aside>
 </div>
 {% endblock %}

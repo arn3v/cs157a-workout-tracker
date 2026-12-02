@@ -1,90 +1,136 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Workout History{% endblock %}
+{% block heading %}Workouts{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/workouts.css') }}">{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <h1 class="h3 mb-0">Workout History</h1>
-  <a href="{{ url_for('workouts.new_workout') }}" class="btn btn-primary">+ Log Workout</a>
-</div>
+{% set filters_active = filters.program_id or filters.date_from or filters.date_to or filters.search or (filters.sort_by and filters.sort_by != 'date_desc') %}
+{% set sort_labels = {'date_desc': 'Newest first', 'date_asc': 'Oldest first', 'volume_desc': 'Highest volume', 'sets_desc': 'Most sets'} %}
+{% set total_sets = workouts | sum(attribute='SetCount') %}
+{% set total_volume = workouts | sum(attribute='SessionVolume') %}
+{% set tones = ['lime', 'mint', 'stone'] %}
 
-<div class="card mb-4">
-  <div class="card-header">Filter &amp; Sort Workouts</div>
-  <div class="card-body">
-    <form method="get" action="{{ url_for('workouts.list_workouts') }}" class="row g-2 align-items-end">
-      <div class="col-md-3">
-        <label for="program_id" class="form-label small mb-1">Program</label>
-        <select class="form-select form-select-sm" id="program_id" name="program_id">
-          <option value="">All Programs</option>
-          {% for p in programs %}
-          <option value="{{ p.ProgramID }}" {% if filters.program_id == p.ProgramID %}selected{% endif %}>{{ p.Name }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="col-md-2">
-        <label for="date_from" class="form-label small mb-1">From Date</label>
-        <input type="date" class="form-control form-control-sm" id="date_from" name="date_from" value="{{ filters.date_from }}">
-      </div>
-      <div class="col-md-2">
-        <label for="date_to" class="form-label small mb-1">To Date</label>
-        <input type="date" class="form-control form-control-sm" id="date_to" name="date_to" value="{{ filters.date_to }}">
-      </div>
-      <div class="col-md-3">
-        <label for="search" class="form-label small mb-1">Notes / Program Search</label>
-        <input type="text" class="form-control form-control-sm" id="search" name="search" value="{{ filters.search }}" placeholder="Keyword...">
-      </div>
-      <div class="col-md-2">
-        <label for="sort_by" class="form-label small mb-1">Sort By</label>
-        <select class="form-select form-select-sm" id="sort_by" name="sort_by">
-          <option value="date_desc" {% if filters.sort_by == 'date_desc' %}selected{% endif %}>Newest First</option>
-          <option value="date_asc" {% if filters.sort_by == 'date_asc' %}selected{% endif %}>Oldest First</option>
-          <option value="volume_desc" {% if filters.sort_by == 'volume_desc' %}selected{% endif %}>Highest Volume</option>
-          <option value="sets_desc" {% if filters.sort_by == 'sets_desc' %}selected{% endif %}>Most Sets</option>
-        </select>
-      </div>
-      <div class="col-12 d-flex gap-2 mt-2">
-        <button type="submit" class="btn btn-sm btn-primary">Filter Workouts</button>
-        <a href="{{ url_for('workouts.list_workouts') }}" class="btn btn-sm btn-outline-secondary">Clear</a>
-      </div>
-    </form>
-  </div>
-</div>
-
-<div class="card">
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Date</th>
-          <th>Program</th>
-          <th>Sets</th>
-          <th>Volume (lb)</th>
-          <th>Notes</th>
-          <th class="text-end">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for w in workouts %}
-        <tr>
-          <td class="text-muted">#{{ w.WorkoutID }}</td>
-          <td class="text-nowrap"><strong>{{ w.Date }}</strong></td>
-          <td>{{ w.ProgramName }}</td>
-          <td>{{ w.SetCount }}</td>
-          <td>{{ '%.0f'|format(w.SessionVolume) }}</td>
-          <td>{{ w.Notes }}</td>
-          <td class="text-end text-nowrap">
-            <a href="{{ url_for('workouts.detail', workout_id=w.WorkoutID) }}" class="btn btn-sm btn-outline-primary">Open / Edit</a>
-            <form method="post" action="{{ url_for('workouts.delete_workout', workout_id=w.WorkoutID) }}" class="d-inline" onsubmit="return confirm('Delete workout #{{ w.WorkoutID }} and all its sets?');">
-              <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-            </form>
-          </td>
-        </tr>
-        {% else %}
-        <tr>
-          <td colspan="7" class="text-center text-muted py-4">No workouts found matching these filters.</td>
-        </tr>
+<div class="wt-toolbar wk-toolbar">
+  <form method="get" action="{{ url_for('workouts.list_workouts') }}" class="wk-filters" aria-label="Filter and sort workouts">
+    <label class="wk-pill wk-pill--select">
+      <span class="wk-pill-label">Program</span>
+      <select id="program_id" name="program_id">
+        <option value="">All Programs</option>
+        {% for p in programs %}
+        <option value="{{ p.ProgramID }}" {% if filters.program_id == p.ProgramID %}selected{% endif %}>{{ p.Name }}</option>
         {% endfor %}
-      </tbody>
-    </table>
+      </select>
+      <span class="wk-pill-caret">{{ ui.icon('chevron-down', 14) }}</span>
+    </label>
+    <label class="wk-pill wk-pill--date">
+      <span class="wk-pill-label">From</span>
+      <input type="date" id="date_from" name="date_from" value="{{ filters.date_from }}" aria-label="From Date">
+    </label>
+    <label class="wk-pill wk-pill--date">
+      <span class="wk-pill-label">To</span>
+      <input type="date" id="date_to" name="date_to" value="{{ filters.date_to }}" aria-label="To Date">
+    </label>
+    <label class="wk-pill wk-pill--search">
+      <span class="wk-pill-icon">{{ ui.icon('search', 15) }}</span>
+      <span class="visually-hidden">Notes / Program Search</span>
+      <input type="text" id="search" name="search" value="{{ filters.search }}" placeholder="Notes or program">
+    </label>
+    <label class="wk-pill wk-pill--select">
+      <span class="wk-pill-label">{{ ui.icon('sliders', 14) }}<span class="visually-hidden">Sort By</span></span>
+      <select id="sort_by" name="sort_by">
+        <option value="date_desc" {% if filters.sort_by == 'date_desc' %}selected{% endif %}>Newest First</option>
+        <option value="date_asc" {% if filters.sort_by == 'date_asc' %}selected{% endif %}>Oldest First</option>
+        <option value="volume_desc" {% if filters.sort_by == 'volume_desc' %}selected{% endif %}>Highest Volume</option>
+        <option value="sets_desc" {% if filters.sort_by == 'sets_desc' %}selected{% endif %}>Most Sets</option>
+      </select>
+      <span class="wk-pill-caret">{{ ui.icon('chevron-down', 14) }}</span>
+    </label>
+    <div class="wk-filter-actions">
+      <button type="submit" class="btn btn-sm btn-primary wk-apply">Apply</button>
+      {% if filters_active %}
+      <a href="{{ url_for('workouts.list_workouts') }}" class="wk-clear">{{ ui.icon('x', 14) }}Clear</a>
+      {% endif %}
+    </div>
+  </form>
+  <a href="{{ url_for('workouts.new_workout') }}" class="btn btn-primary wk-log-btn">{{ ui.icon('plus', 18) }}Log Workout</a>
+</div>
+
+{% if workouts %}
+<div class="wk-stats" aria-label="Totals for the sessions listed below">
+  <div class="wk-stat">
+    <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('calendar', 17) }}</span>
+    <div><span class="wk-stat-label">Sessions</span><span class="wk-stat-value">{{ workouts | length }}</span></div>
+  </div>
+  <div class="wk-stat">
+    <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('repeat', 17) }}</span>
+    <div><span class="wk-stat-label">Total sets</span><span class="wk-stat-value">{{ total_sets }}</span></div>
+  </div>
+  <div class="wk-stat">
+    <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('activity', 17) }}</span>
+    <div><span class="wk-stat-label">Avg per session</span><span class="wk-stat-value">{{ '{:,.0f}'.format(total_volume / (workouts | length)) }}<span class="wt-stat-unit">lb</span></span></div>
+  </div>
+  <div class="wk-stat wk-stat--lime wt-rings">
+    <span class="wt-icon-tile wt-icon-tile--sm wt-icon-tile--ink">{{ ui.icon('zap', 17) }}</span>
+    <div><span class="wk-stat-label">Total volume</span><span class="wk-stat-value">{{ '{:,.0f}'.format(total_volume) }}<span class="wt-stat-unit">lb</span></span></div>
   </div>
 </div>
+{% endif %}
+
+<section>
+  <div class="wt-section-head">
+    <h2 class="wt-section-title">Sessions</h2>
+    <span class="wk-sort-note">{{ ui.icon('sliders', 14) }} {{ sort_labels.get(filters.sort_by, 'Newest first') }}</span>
+  </div>
+  <div class="wt-card wk-sessions">
+    {% if workouts %}
+    <ul class="wt-list">
+      {% for w in workouts %}
+      {% set tone = tones[loop.index0 % 3] %}
+      <li class="wk-row">
+        <a href="{{ url_for('workouts.detail', workout_id=w.WorkoutID) }}" class="wk-date wk-date--{{ tone }}" aria-label="Open workout #{{ w.WorkoutID }}">
+          {% if w.Date.day is defined %}
+          <span class="wk-date-day">{{ w.Date.day }}</span>
+          <span class="wk-date-my">{{ w.Date.strftime('%b %Y') }}</span>
+          {% else %}
+          <span class="wk-date-my">{{ w.Date }}</span>
+          {% endif %}
+        </a>
+        <div class="wk-row-body">
+          <a href="{{ url_for('workouts.detail', workout_id=w.WorkoutID) }}" class="wk-row-title">{{ w.ProgramName }}</a>
+          <span class="wk-row-meta">
+            <span class="wk-row-id">#{{ w.WorkoutID }}</span>
+            <span class="wk-row-sep" aria-hidden="true"></span>
+            <span class="wk-row-datestr">{{ w.Date }}</span>
+            {% if w.Notes %}<span class="wk-row-sep" aria-hidden="true"></span><span class="wk-row-notes" title="{{ w.Notes }}">{{ w.Notes }}</span>{% endif %}
+          </span>
+        </div>
+        <div class="wk-row-stats">
+          <span class="wt-chip wt-chip--outline">{{ w.SetCount }} {{ 'set' if w.SetCount == 1 else 'sets' }}</span>
+          <span class="wk-row-volume">{{ '{:,.0f}'.format(w.SessionVolume) }}<span class="wk-unit">lb</span></span>
+        </div>
+        <div class="wk-row-actions">
+          <a href="{{ url_for('workouts.detail', workout_id=w.WorkoutID) }}" class="wt-icon-btn" title="Open / Edit" aria-label="Open / Edit workout #{{ w.WorkoutID }}">{{ ui.icon('arrow-up-right', 16) }}</a>
+          <form method="post" action="{{ url_for('workouts.delete_workout', workout_id=w.WorkoutID) }}" onsubmit="return confirm('Delete workout #{{ w.WorkoutID }} and all its sets?');">
+            <button type="submit" class="wt-icon-btn wt-icon-btn--danger" title="Delete" aria-label="Delete workout #{{ w.WorkoutID }}">{{ ui.icon('trash', 16) }}</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    {% if filters_active %}
+    {{ ui.empty('search', 'Nothing here', 'No workouts found matching these filters.') }}
+    <div class="wk-empty-actions">
+      <a href="{{ url_for('workouts.list_workouts') }}" class="btn btn-outline-secondary">{{ ui.icon('x', 16) }}Clear filters</a>
+      <a href="{{ url_for('workouts.new_workout') }}" class="btn btn-primary">{{ ui.icon('plus', 16) }}Log Workout</a>
+    </div>
+    {% else %}
+    {{ ui.empty('calendar', 'No workouts yet', 'Log your first session and it will show up here with its sets and volume.') }}
+    <div class="wk-empty-actions">
+      <a href="{{ url_for('workouts.new_workout') }}" class="btn btn-primary">{{ ui.icon('plus', 16) }}Log Workout</a>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</section>
 {% endblock %}
