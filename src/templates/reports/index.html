@@ -1,63 +1,449 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Reports &amp; Search{% endblock %}
-{% block content %}
-<h1 class="h3 mb-3">Training Reports &amp; Custom SQL Search</h1>
+{% block heading %}Reports &amp; Search{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports.css') }}">{% endblock %}
 
-<div class="card mb-4">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <span>Custom SQL Search &amp; Filter (Logged Sets)</span>
-    <span class="badge bg-primary">{{ custom_sets | length }} matching set(s)</span>
+{% macro n0(v) -%}{{ '{:,.0f}'.format(v | float) }}{%- endmacro %}
+
+{% macro lb(v) -%}
+{%- set f = v | float -%}
+{%- if f == (f | round(0)) -%}{{ '{:,.0f}'.format(f) }}{%- else -%}{{ '{:,.2f}'.format(f) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro sql(code, open=False) -%}
+<details class="rp-sql"{% if open %} open{% endif %}>
+  <summary>{{ ui.icon('database', 15) }}<span>View SQL</span>{{ ui.icon('chevron-down', 14) }}</summary>
+  <pre class="sql-preview"><code>{{ code }}</code></pre>
+</details>
+{%- endmacro %}
+
+{% block content %}
+{% set tone_map = {'Legs': 'lime', 'Back': 'mint', 'Chest': 'stone', 'Shoulders': 'sky', 'Arms': 'amber', 'Core': 'iris'} %}
+{% set month_names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] %}
+
+{# Aggregates derived from the rows the report queries already returned #}
+{% set vol_values = weekly_volume | map(attribute='TotalVolume') | map('float') | list %}
+{% set vol_max = (vol_values | max) if vol_values and (vol_values | max) > 0 else 1 %}
+{% set vol_total = vol_values | sum %}
+{% set weeks = weekly_volume | groupby('YearWeek') | reverse | list %}
+{% set month_rows = monthly_counts | reverse | list %}
+{% set workouts_total = monthly_counts | map(attribute='WorkoutCount') | map('int') | sum %}
+{% set ns = namespace(busiest=None, prog=None, ex=None) %}
+{% for m in monthly_counts %}{% if ns.busiest is none or (m.WorkoutCount | int) > (ns.busiest.WorkoutCount | int) %}{% set ns.busiest = m %}{% endif %}{% endfor %}
+{% for p in programs %}{% if p.ProgramID == filters.program_id %}{% set ns.prog = p %}{% endif %}{% endfor %}
+{% for ex in exercises %}{% if ex.ExerciseID == filters.pr_exercise_id %}{% set ns.ex = ex %}{% endif %}{% endfor %}
+{% set prog_volume = program_workouts | map(attribute='SessionVolume') | map('float') | sum %}
+{% set search_active = filters.date_from or filters.date_to or (filters.min_weight != '') or filters.muscle_group or filters.exercise_query %}
+
+<nav class="rp-nav" aria-label="Report sections">
+  <a href="#rp-weekly">{{ ui.icon('chart', 16) }}Weekly Volume</a>
+  <a href="#rp-monthly">{{ ui.icon('calendar', 16) }}Monthly Counts</a>
+  <a href="#rp-program">{{ ui.icon('layers', 16) }}By Program</a>
+  <a href="#rp-prs">{{ ui.icon('trophy', 16) }}PR History</a>
+  <a href="#rp-neglected">{{ ui.icon('clock', 16) }}Neglected</a>
+  <a href="#rp-search">{{ ui.icon('search', 16) }}Custom Search</a>
+</nav>
+
+<div class="rp-kpis">
+  <a class="wt-card wt-card--lime wt-rings rp-kpi" href="#rp-monthly">
+    <span class="wt-stat-label">Workouts logged</span>
+    <span class="wt-stat-value">{{ n0(workouts_total) }}</span>
+    <span class="rp-kpi-meta">across {{ monthly_counts | length }} month{{ '' if monthly_counts | length == 1 else 's' }}</span>
+  </a>
+  <a class="wt-card rp-kpi" href="#rp-weekly">
+    <span class="wt-stat-label">Volume in weekly report</span>
+    <span class="wt-stat-value">{{ n0(vol_total) }}<span class="wt-stat-unit">lb</span></span>
+    <span class="rp-kpi-meta">{{ weeks | length }} week{{ '' if weeks | length == 1 else 's' }} · {{ weekly_volume | length }} muscle rows</span>
+  </a>
+  <a class="wt-card rp-kpi" href="#rp-search">
+    <span class="wt-stat-label">Matching sets</span>
+    <span class="wt-stat-value">{{ n0(custom_sets | length) }}</span>
+    <span class="rp-kpi-meta">{{ 'filtered search' if search_active else 'all logged sets' }}</span>
+  </a>
+  <a class="wt-card rp-kpi" href="#rp-neglected">
+    <span class="wt-stat-label">Exercises to revisit</span>
+    <span class="wt-stat-value">{{ neglected | length }}</span>
+    <span class="rp-kpi-meta">untrained in {{ filters.neglected_days }} days</span>
+  </a>
+</div>
+
+{# ---------------- Weekly volume ---------------- #}
+<section id="rp-weekly" class="rp-section">
+  {{ ui.section_head('Weekly Volume by Muscle Group') }}
+  <div class="wt-card rp-panel">
+    <div class="rp-bar">
+      <form method="get" action="{{ url_for('reports.index', _anchor='rp-weekly') }}" class="rp-inline-form">
+        <input type="hidden" name="pr_exercise_id" value="{{ filters.pr_exercise_id or '' }}">
+        <input type="hidden" name="program_id" value="{{ filters.program_id or '' }}">
+        <label for="min_volume" class="rp-inline-label">{{ ui.icon('sliders', 16) }} Min volume</label>
+        <div class="rp-input-unit">
+          <input type="number" step="100" min="0" class="form-control form-control-sm" id="min_volume" name="min_volume" value="{{ filters.min_volume }}">
+          <span>lb</span>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+      </form>
+      <span class="rp-formula">Volume = <code>SUM(Weight * Reps)</code></span>
+    </div>
+
+    {% if weeks %}
+    <div class="rp-legend" aria-hidden="true">
+      {% for mg in weekly_volume | map(attribute='MuscleGroup') | unique | sort %}
+      <span class="rp-legend-item rp-tone--{{ tone_map.get(mg, 'stone') }}"><span class="rp-swatch"></span>{{ mg }}</span>
+      {% endfor %}
+    </div>
+
+    <div class="rp-weeks">
+      {% for yw, rows in weeks %}
+      {% set week_total = rows | map(attribute='TotalVolume') | map('float') | sum %}
+      <article class="rp-week">
+        <header class="rp-week-head">
+          <div>
+            <span class="wt-eyebrow">Year-Week {{ yw }}</span>
+            <span class="rp-week-title">Week {{ (yw | int) % 100 }}, {{ (yw | int) // 100 }}</span>
+          </div>
+          <div class="rp-week-total">
+            <span>{{ n0(week_total) }}<small>lb</small></span>
+            <span class="rp-week-sub">{{ rows | map(attribute='TotalSets') | map('int') | sum }} sets</span>
+          </div>
+        </header>
+        <ul class="rp-meters">
+          {% for row in rows %}
+          {% set pct = (row.TotalVolume | float) / vol_max * 100 %}
+          <li class="rp-meter-row rp-tone--{{ tone_map.get(row.MuscleGroup, 'stone') }}">
+            <div class="rp-meter-label">
+              <span class="rp-meter-name"><span class="rp-swatch"></span>{{ row.MuscleGroup }}</span>
+              <span class="rp-meter-value">{{ n0(row.TotalVolume) }} <small>lb</small></span>
+            </div>
+            <div class="wt-meter rp-meter" role="img" aria-label="{{ row.MuscleGroup }}: {{ n0(row.TotalVolume) }} lb">
+              <span style="width: {{ [pct, 1.5] | max | round(1) }}%"></span>
+            </div>
+            <span class="rp-meter-meta">{{ row.TotalSets }} set{{ '' if row.TotalSets == 1 else 's' }} · {{ row.TotalReps }} reps · week start {{ row.WeekStartDate }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    {{ ui.empty('chart', 'No weekly volume data at this threshold.', 'Lower the minimum volume to include lighter weeks.') }}
+    {% endif %}
+
+    <div class="rp-foot">
+      {{ sql("SELECT
+  YEARWEEK(w.Date, 1) AS YearWeek,
+  MIN(w.Date) AS WeekStartDate,
+  e.MuscleGroup,
+  COUNT(*) AS TotalSets,
+  SUM(s.Reps) AS TotalReps,
+  SUM(s.Weight * s.Reps) AS TotalVolume
+FROM Sets s
+JOIN Workouts w ON s.WorkoutID = w.WorkoutID
+JOIN Exercises e ON s.ExerciseID = e.ExerciseID
+WHERE w.UserID = %s
+GROUP BY YEARWEEK(w.Date, 1), e.MuscleGroup
+HAVING SUM(s.Weight * s.Reps) >= %s
+ORDER BY YearWeek DESC, TotalVolume DESC") }}
+    </div>
   </div>
-  <div class="card-body">
-    <form method="get" action="{{ url_for('reports.index') }}" class="row g-2 align-items-end mb-3">
+</section>
+
+{# ---------------- Monthly counts ---------------- #}
+<section id="rp-monthly" class="rp-section">
+  {{ ui.section_head('Monthly Workout Counts') }}
+  <div class="rp-monthly">
+    <div class="wt-card rp-panel rp-chart-panel">
+      {% if month_rows %}
+      <div class="rp-chart-head">
+        <div>
+          <span class="wt-stat-label">Total workouts</span>
+          <span class="rp-chart-figure">{{ n0(workouts_total) }}</span>
+        </div>
+        <div class="rp-chart-stats">
+          <div><span class="wt-eyebrow">Avg / month</span><span>{{ '%.1f' | format(workouts_total / (monthly_counts | length)) }}</span></div>
+          <div><span class="wt-eyebrow">Busiest</span><span>{{ ns.busiest.Month }}</span></div>
+        </div>
+      </div>
+      {% set bars = [] %}
+      {% for m in month_rows %}
+        {% set mi = (m.Month[5:7] | int) - 1 %}
+        {% set _ = bars.append({'label': month_names[mi] if 0 <= mi < 12 else m.Month, 'value': m.WorkoutCount | int, 'display': m.WorkoutCount}) %}
+      {% endfor %}
+      <div class="rp-bars wt-pillbars--lime">{{ ui.pill_bars(bars) }}</div>
+      {% else %}
+      {{ ui.empty('calendar', 'No workouts logged yet.') }}
+      {% endif %}
+    </div>
+
+    <div class="wt-card wt-card--flush rp-panel rp-stack">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle rp-table">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="text-end">Workouts</th>
+              <th class="text-end">Programs Used</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in monthly_counts %}
+            <tr>
+              <td><strong>{{ row.Month }}</strong></td>
+              <td class="text-end">{{ row.WorkoutCount }}</td>
+              <td class="text-end">{{ row.ProgramsUsed }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3" class="text-center text-muted py-4">No workouts logged yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="rp-foot rp-foot--pad">
+        {{ sql("SELECT
+  DATE_FORMAT(w.Date, '%Y-%m') AS Month,
+  COUNT(*) AS WorkoutCount,
+  COUNT(DISTINCT w.ProgramID) AS ProgramsUsed
+FROM Workouts w
+WHERE w.UserID = %s
+GROUP BY DATE_FORMAT(w.Date, '%Y-%m')
+ORDER BY Month DESC") }}
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------------- Program + PR history ---------------- #}
+<div class="rp-pair">
+  <section id="rp-program" class="rp-section">
+    {{ ui.section_head('Workouts by Program') }}
+    <div class="wt-card wt-card--flush rp-panel">
+      <div class="rp-bar rp-bar--pad">
+        <form method="get" action="{{ url_for('reports.index', _anchor='rp-program') }}" class="rp-inline-form">
+          <input type="hidden" name="pr_exercise_id" value="{{ filters.pr_exercise_id or '' }}">
+          <label for="program_id" class="visually-hidden">Program</label>
+          <span class="rp-select-tile wt-icon-tile wt-icon-tile--mint wt-icon-tile--sm" aria-hidden="true">{{ ui.icon('layers', 17) }}</span>
+          <select id="program_id" name="program_id" class="form-select form-select-sm rp-pill-select" onchange="this.form.submit()">
+            {% for p in programs %}
+            <option value="{{ p.ProgramID }}" {% if filters.program_id == p.ProgramID %}selected{% endif %}>{{ p.Name }}</option>
+            {% endfor %}
+          </select>
+          <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">View</button></noscript>
+        </form>
+        <div class="rp-chips">
+          <span class="wt-chip wt-chip--mint">{{ program_workouts | length }} session{{ '' if program_workouts | length == 1 else 's' }}</span>
+          <span class="wt-chip wt-chip--outline">{{ n0(prog_volume) }} lb</span>
+        </div>
+      </div>
+      {% if program_workouts %}
+      <ul class="wt-list rp-list">
+        {% for row in program_workouts %}
+        <li>
+          <a class="wt-list-row" href="{{ url_for('workouts.detail', workout_id=row.WorkoutID) }}">
+            <span class="wt-icon-tile wt-icon-tile--sm">{{ ui.icon('calendar', 17) }}</span>
+            <span class="wt-list-body">
+              <span class="wt-list-title">{{ row.Date }}</span>
+              <span class="wt-list-meta rp-notes">{{ row.Notes if row.Notes else 'No notes' }}</span>
+            </span>
+            <span class="wt-list-trail rp-trail">
+              <span>{{ n0(row.SessionVolume) }} <small>lb</small></span>
+              <span class="rp-trail-sub">{{ row.SetCount }} sets</span>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ ui.empty('layers', 'No workouts logged under this program.', 'Pick another program to see its sessions.') }}
+      {% endif %}
+      <div class="rp-foot rp-foot--pad">
+        {{ sql("SELECT
+  w.WorkoutID,
+  p.ProgramID,
+  p.Name AS ProgramName,
+  w.Date,
+  w.Notes,
+  COUNT(s.SetID) AS SetCount,
+  COALESCE(SUM(s.Weight * s.Reps), 0.00) AS SessionVolume
+FROM Workouts w
+JOIN Programs p ON w.ProgramID = p.ProgramID
+LEFT JOIN Sets s ON w.WorkoutID = s.WorkoutID
+WHERE w.UserID = %s AND w.ProgramID = %s
+GROUP BY w.WorkoutID, p.ProgramID, p.Name, w.Date, w.Notes
+ORDER BY w.Date DESC, w.WorkoutID DESC") }}
+      </div>
+    </div>
+  </section>
+
+  <section id="rp-prs" class="rp-section">
+    {{ ui.section_head('PR History by Exercise') }}
+    <div class="wt-card wt-card--flush rp-panel">
+      <div class="rp-bar rp-bar--pad">
+        <form method="get" action="{{ url_for('reports.index', _anchor='rp-prs') }}" class="rp-inline-form">
+          <input type="hidden" name="program_id" value="{{ filters.program_id or '' }}">
+          <label for="pr_exercise_id" class="visually-hidden">Exercise</label>
+          <span class="rp-select-tile wt-icon-tile wt-icon-tile--lime wt-icon-tile--sm" aria-hidden="true">{{ ui.icon('trophy', 17) }}</span>
+          <select id="pr_exercise_id" name="pr_exercise_id" class="form-select form-select-sm rp-pill-select" onchange="this.form.submit()">
+            {% for ex in exercises %}
+            <option value="{{ ex.ExerciseID }}" {% if filters.pr_exercise_id == ex.ExerciseID %}selected{% endif %}>{{ ex.Name }}</option>
+            {% endfor %}
+          </select>
+          <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">View</button></noscript>
+        </form>
+        <span class="wt-chip wt-chip--lime">{{ pr_history | length }} PR{{ '' if pr_history | length == 1 else 's' }}</span>
+      </div>
+      {% if pr_history %}
+      {% set pr_peak = pr_history | map(attribute='Weight') | map('float') | max %}
+      <ul class="wt-list rp-list">
+        {% for row in pr_history | reverse %}
+        <li class="wt-list-row">
+          <span class="wt-icon-tile wt-icon-tile--sm {{ 'wt-icon-tile--lime' if (row.Weight | float) == pr_peak else '' }}">{{ ui.icon('trophy', 17) }}</span>
+          <span class="wt-list-body">
+            <span class="wt-list-title">{{ row.ExerciseName }}</span>
+            <span class="wt-list-meta">{{ row.DateAchieved }}</span>
+          </span>
+          <span class="wt-list-trail rp-trail">
+            <span>{{ lb(row.Weight) }} <small>lb</small></span>
+            <span class="rp-trail-sub">x {{ row.Reps }} reps</span>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      {{ ui.empty('trophy', 'No PRs recorded for this exercise.', 'Choose another exercise to see its progression.') }}
+      {% endif %}
+      <div class="rp-foot rp-foot--pad">
+        {{ sql("SELECT
+  pr.RecordID,
+  pr.UserID,
+  pr.ExerciseID,
+  e.Name AS ExerciseName,
+  e.MuscleGroup,
+  pr.Weight,
+  pr.Reps,
+  pr.DateAchieved
+FROM PersonalRecords pr
+JOIN Exercises e ON pr.ExerciseID = e.ExerciseID
+WHERE pr.UserID = %s AND pr.ExerciseID = %s
+ORDER BY pr.DateAchieved ASC, pr.RecordID ASC") }}
+      </div>
+    </div>
+  </section>
+</div>
+
+{# ---------------- Neglected exercises ---------------- #}
+<section id="rp-neglected" class="rp-section">
+  {{ ui.section_head('Exercises Not Trained in the Last ' ~ filters.neglected_days ~ ' Days') }}
+  <div class="wt-card rp-panel">
+    <div class="rp-bar">
+      <form method="get" action="{{ url_for('reports.index', _anchor='rp-neglected') }}" class="rp-inline-form">
+        <input type="hidden" name="pr_exercise_id" value="{{ filters.pr_exercise_id or '' }}">
+        <input type="hidden" name="program_id" value="{{ filters.program_id or '' }}">
+        <label for="neglected_days" class="rp-inline-label">{{ ui.icon('clock', 16) }} Window</label>
+        <div class="rp-input-unit">
+          <input type="number" min="1" max="365" class="form-control form-control-sm" id="neglected_days" name="neglected_days" value="{{ filters.neglected_days }}">
+          <span>days</span>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Update</button>
+      </form>
+      <span class="wt-chip wt-chip--warn">{{ neglected | length }} exercise{{ '' if neglected | length == 1 else 's' }}</span>
+    </div>
+
+    {% if neglected %}
+    <ul class="rp-neglected">
+      {% for row in neglected %}
+      <li class="rp-neg-card">
+        <span class="wt-icon-tile wt-icon-tile--sm rp-neg-tile rp-tone--{{ tone_map.get(row.MuscleGroup, 'stone') }}">{{ ui.icon('dumbbell', 17) }}</span>
+        <div class="rp-neg-body">
+          <span class="rp-neg-name">{{ row.Name }}</span>
+          <span class="rp-neg-meta">{{ row.MuscleGroup }} · {{ row.Equipment }}</span>
+          <span class="rp-neg-meta">Last trained: {{ row.LastTrainedDate if row.LastTrainedDate else 'Never trained' }}</span>
+        </div>
+        {% if row.LastTrainedDate and row.LastTrainedDate.today is defined %}
+        <span class="wt-chip wt-chip--warn">{{ (row.LastTrainedDate.today() - row.LastTrainedDate).days }}d ago</span>
+        {% elif not row.LastTrainedDate %}
+        <span class="wt-chip wt-chip--danger">Never</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    {{ ui.empty('check', 'Every exercise has been trained within ' ~ filters.neglected_days ~ ' days.') }}
+    {% endif %}
+
+    <div class="rp-foot">
+      {{ sql("SELECT
+  e.ExerciseID,
+  e.Name,
+  e.MuscleGroup,
+  e.Equipment,
+  MAX(w.Date) AS LastTrainedDate
+FROM Exercises e
+LEFT JOIN Sets s ON e.ExerciseID = s.ExerciseID
+LEFT JOIN Workouts w ON s.WorkoutID = w.WorkoutID AND w.UserID = %s
+GROUP BY e.ExerciseID, e.Name, e.MuscleGroup, e.Equipment
+HAVING MAX(w.Date) < DATE_SUB(CURDATE(), INTERVAL %s DAY) OR MAX(w.Date) IS NULL
+ORDER BY LastTrainedDate ASC, e.Name ASC") }}
+    </div>
+  </div>
+</section>
+
+{# ---------------- Custom search ---------------- #}
+<section id="rp-search" class="rp-section">
+  {{ ui.section_head('Custom SQL Search & Filter (Logged Sets)') }}
+  <div class="wt-card rp-panel">
+    <form method="get" action="{{ url_for('reports.index', _anchor='rp-search') }}" class="rp-search-form">
       <input type="hidden" name="pr_exercise_id" value="{{ filters.pr_exercise_id or '' }}">
       <input type="hidden" name="program_id" value="{{ filters.program_id or '' }}">
       <input type="hidden" name="min_volume" value="{{ filters.min_volume }}">
       <input type="hidden" name="neglected_days" value="{{ filters.neglected_days }}">
 
-      <div class="col-md-2">
-        <label for="date_from" class="form-label small mb-1">From Date</label>
-        <input type="date" class="form-control form-control-sm" id="date_from" name="date_from" value="{{ filters.date_from }}">
+      <div class="rp-field">
+        <label for="date_from" class="form-label">From Date</label>
+        <input type="date" class="form-control" id="date_from" name="date_from" value="{{ filters.date_from }}">
       </div>
-      <div class="col-md-2">
-        <label for="date_to" class="form-label small mb-1">To Date</label>
-        <input type="date" class="form-control form-control-sm" id="date_to" name="date_to" value="{{ filters.date_to }}">
+      <div class="rp-field">
+        <label for="date_to" class="form-label">To Date</label>
+        <input type="date" class="form-control" id="date_to" name="date_to" value="{{ filters.date_to }}">
       </div>
-      <div class="col-md-2">
-        <label for="min_weight" class="form-label small mb-1">Min Weight (lb)</label>
-        <input type="number" step="0.25" min="0" class="form-control form-control-sm" id="min_weight" name="min_weight" value="{{ filters.min_weight }}" placeholder="e.g., 200">
+      <div class="rp-field">
+        <label for="min_weight" class="form-label">Min Weight (lb)</label>
+        <input type="number" step="0.25" min="0" class="form-control" id="min_weight" name="min_weight" value="{{ filters.min_weight }}" placeholder="e.g., 200">
       </div>
-      <div class="col-md-2">
-        <label for="muscle_group" class="form-label small mb-1">Muscle Group</label>
-        <select class="form-select form-select-sm" id="muscle_group" name="muscle_group">
+      <div class="rp-field">
+        <label for="muscle_group" class="form-label">Muscle Group</label>
+        <select class="form-select" id="muscle_group" name="muscle_group">
           <option value="">All Muscles</option>
           {% for mg in muscle_groups %}
           <option value="{{ mg }}" {% if filters.muscle_group == mg %}selected{% endif %}>{{ mg }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="col-md-2">
-        <label for="exercise_query" class="form-label small mb-1">Exercise Name</label>
-        <input type="text" class="form-control form-control-sm" id="exercise_query" name="exercise_query" value="{{ filters.exercise_query }}" placeholder="e.g., Squat">
+      <div class="rp-field">
+        <label for="exercise_query" class="form-label">Exercise Name</label>
+        <input type="text" class="form-control" id="exercise_query" name="exercise_query" value="{{ filters.exercise_query }}" placeholder="e.g., Squat">
       </div>
-      <div class="col-md-2">
-        <label for="sort_by" class="form-label small mb-1">Sort By</label>
-        <select class="form-select form-select-sm" id="sort_by" name="sort_by">
+      <div class="rp-field">
+        <label for="sort_by" class="form-label">Sort By</label>
+        <select class="form-select" id="sort_by" name="sort_by">
           <option value="weight_desc" {% if filters.sort_by == 'weight_desc' %}selected{% endif %}>Weight (High-Low)</option>
           <option value="date_desc" {% if filters.sort_by == 'date_desc' %}selected{% endif %}>Date (Newest)</option>
           <option value="volume_desc" {% if filters.sort_by == 'volume_desc' %}selected{% endif %}>Set Volume</option>
           <option value="reps_desc" {% if filters.sort_by == 'reps_desc' %}selected{% endif %}>Reps (High-Low)</option>
         </select>
       </div>
-      <div class="col-12 d-flex gap-2 mt-2">
-        <button type="submit" class="btn btn-sm btn-primary">Run Custom Search</button>
-        <a href="{{ url_for('reports.index') }}" class="btn btn-sm btn-outline-secondary">Reset All</a>
+      <div class="rp-search-actions">
+        <button type="submit" class="btn btn-primary">{{ ui.icon('search', 17) }} Run Custom Search</button>
+        <a href="{{ url_for('reports.index', _anchor='rp-search') }}" class="btn btn-outline-secondary">{{ ui.icon('repeat', 16) }} Reset All</a>
       </div>
     </form>
 
-    <details class="mb-3">
-      <summary class="small text-primary" style="cursor: pointer;">Show Parameterized SQL Query Executed</summary>
-      <pre class="sql-preview mt-2 mb-0"><code>SELECT s.SetID, w.WorkoutID, w.Date, p.Name AS ProgramName,
+    <div class="rp-foot rp-foot--flat">
+      <details class="rp-sql" open>
+        <summary>{{ ui.icon('database', 15) }}<span>View SQL</span>{{ ui.icon('chevron-down', 14) }}</summary>
+        <p class="rp-sql-caption">Show Parameterized SQL Query Executed</p>
+        <pre class="sql-preview"><code>SELECT s.SetID, w.WorkoutID, w.Date, p.Name AS ProgramName,
        e.Name AS ExerciseName, e.MuscleGroup, e.Equipment,
        s.SetNumber, s.Weight, s.Reps, (s.Weight * s.Reps) AS SetVolume
 FROM Sets s
@@ -66,248 +452,88 @@ JOIN Programs p ON w.ProgramID = p.ProgramID
 JOIN Exercises e ON s.ExerciseID = e.ExerciseID
 WHERE w.UserID = %s [AND optional date_from / date_to / Weight >= %s / MuscleGroup = %s / Name LIKE %s]
 ORDER BY ...</code></pre>
-    </details>
+      </details>
+    </div>
+  </div>
 
-    <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
-      <table class="table table-sm table-hover align-middle mb-0">
+  <div class="rp-results-head">
+    <h3 class="rp-results-title">Results</h3>
+    <span class="wt-chip wt-chip--solid-lime">{{ custom_sets | length }} matching set(s)</span>
+    {% if search_active %}
+    <div class="rp-active-filters">
+      {% if filters.date_from %}<span class="wt-chip wt-chip--outline">from {{ filters.date_from }}</span>{% endif %}
+      {% if filters.date_to %}<span class="wt-chip wt-chip--outline">to {{ filters.date_to }}</span>{% endif %}
+      {% if filters.min_weight != '' %}<span class="wt-chip wt-chip--outline">&ge; {{ lb(filters.min_weight) }} lb</span>{% endif %}
+      {% if filters.muscle_group %}<span class="wt-chip wt-chip--outline">{{ filters.muscle_group }}</span>{% endif %}
+      {% if filters.exercise_query %}<span class="wt-chip wt-chip--outline">name contains "{{ filters.exercise_query }}"</span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="wt-card wt-card--flush rp-panel">
+    {% if custom_sets %}
+    <div class="table-responsive rp-scroll">
+      <table class="table table-hover align-middle rp-table">
         <thead>
           <tr>
             <th>Date</th>
             <th>Exercise</th>
             <th>Muscle</th>
             <th>Program</th>
-            <th>Set #</th>
-            <th>Weight</th>
-            <th>Reps</th>
-            <th>Volume</th>
+            <th class="text-end">Set #</th>
+            <th class="text-end">Weight</th>
+            <th class="text-end">Reps</th>
+            <th class="text-end">Volume</th>
           </tr>
         </thead>
         <tbody>
           {% for row in custom_sets %}
           <tr>
             <td class="text-nowrap">{{ row.Date }}</td>
-            <td>
+            <td class="text-nowrap">
               <a href="{{ url_for('workouts.detail', workout_id=row.WorkoutID) }}">{{ row.ExerciseName }}</a>
             </td>
-            <td>{{ row.MuscleGroup }}</td>
-            <td>{{ row.ProgramName }}</td>
-            <td>{{ row.SetNumber }}</td>
-            <td><strong>{{ row.Weight }}</strong> lb</td>
-            <td>{{ row.Reps }}</td>
-            <td>{{ '%.0f'|format(row.SetVolume) }}</td>
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="8" class="text-center text-muted py-3">No sets match the current filter criteria.</td>
+            <td><span class="rp-mg rp-tone--{{ tone_map.get(row.MuscleGroup, 'stone') }}"><span class="rp-swatch"></span>{{ row.MuscleGroup }}</span></td>
+            <td class="text-nowrap wt-muted">{{ row.ProgramName }}</td>
+            <td class="text-end">{{ row.SetNumber }}</td>
+            <td class="text-end text-nowrap"><strong>{{ row.Weight }}</strong> <span class="wt-muted">lb</span></td>
+            <td class="text-end">{{ row.Reps }}</td>
+            <td class="text-end">{{ n0(row.SetVolume) }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-  </div>
-</div>
-
-<div class="row g-4 mb-4">
-  <div class="col-lg-7">
-    <div class="card h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Weekly Volume by Muscle Group (<code>SUM(Weight * Reps)</code>)</span>
-        <form method="get" action="{{ url_for('reports.index') }}" class="d-flex align-items-center gap-2">
-          <input type="hidden" name="pr_exercise_id" value="{{ filters.pr_exercise_id or '' }}">
-          <input type="hidden" name="program_id" value="{{ filters.program_id or '' }}">
-          <label for="min_volume" class="small text-muted mb-0">Min Vol:</label>
-          <input type="number" step="100" min="0" class="form-control form-control-sm" style="width: 95px;" id="min_volume" name="min_volume" value="{{ filters.min_volume }}">
-          <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
-        </form>
-      </div>
-      <div class="table-responsive" style="max-height: 320px; overflow-y: auto;">
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Year-Week</th>
-              <th>Week Start</th>
-              <th>Muscle Group</th>
-              <th>Sets</th>
-              <th>Reps</th>
-              <th>Volume (lb)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in weekly_volume %}
-            <tr>
-              <td>{{ row.YearWeek }}</td>
-              <td class="text-nowrap">{{ row.WeekStartDate }}</td>
-              <td><strong>{{ row.MuscleGroup }}</strong></td>
-              <td>{{ row.TotalSets }}</td>
-              <td>{{ row.TotalReps }}</td>
-              <td>{{ '%.0f'|format(row.TotalVolume) }}</td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="6" class="text-center text-muted py-3">No weekly volume data at this threshold.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+    {% else %}
+    {{ ui.empty('search', 'No sets match the current filter criteria.', 'Widen the date range, lower the minimum weight, or reset the filters.') }}
+    <div class="text-center pb-4">
+      <a href="{{ url_for('reports.index', _anchor='rp-search') }}" class="btn btn-sm btn-outline-secondary">Reset All</a>
     </div>
+    {% endif %}
   </div>
+</section>
 
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header">Monthly Workout Counts</div>
-      <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Month</th>
-              <th>Workouts</th>
-              <th>Programs Used</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in monthly_counts %}
-            <tr>
-              <td><strong>{{ row.Month }}</strong></td>
-              <td>{{ row.WorkoutCount }}</td>
-              <td>{{ row.ProgramsUsed }}</td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="3" class="text-center text-muted py-3">No workouts logged yet.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="row g-4">
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span>PR History by Exercise</span>
-        <form method="get" action="{{ url_for('reports.index') }}" class="d-flex gap-2">
-          <input type="hidden" name="program_id" value="{{ filters.program_id or '' }}">
-          <select name="pr_exercise_id" class="form-select form-select-sm" onchange="this.form.submit()">
-            {% for ex in exercises %}
-            <option value="{{ ex.ExerciseID }}" {% if filters.pr_exercise_id == ex.ExerciseID %}selected{% endif %}>{{ ex.Name }}</option>
-            {% endfor %}
-          </select>
-        </form>
-      </div>
-      <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Exercise</th>
-              <th>Weight (lb)</th>
-              <th>Reps</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in pr_history %}
-            <tr>
-              <td>{{ row.DateAchieved }}</td>
-              <td>{{ row.ExerciseName }}</td>
-              <td><strong>{{ row.Weight }}</strong></td>
-              <td>{{ row.Reps }}</td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="4" class="text-center text-muted py-3">No PRs recorded for this exercise.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-lg-6">
-    <div class="card h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Workouts by Program</span>
-        <form method="get" action="{{ url_for('reports.index') }}" class="d-flex gap-2">
-          <input type="hidden" name="pr_exercise_id" value="{{ filters.pr_exercise_id or '' }}">
-          <select name="program_id" class="form-select form-select-sm" onchange="this.form.submit()">
-            {% for p in programs %}
-            <option value="{{ p.ProgramID }}" {% if filters.program_id == p.ProgramID %}selected{% endif %}>{{ p.Name }}</option>
-            {% endfor %}
-          </select>
-        </form>
-      </div>
-      <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Sets</th>
-              <th>Volume (lb)</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in program_workouts %}
-            <tr>
-              <td class="text-nowrap">
-                <a href="{{ url_for('workouts.detail', workout_id=row.WorkoutID) }}">{{ row.Date }}</a>
-              </td>
-              <td>{{ row.SetCount }}</td>
-              <td>{{ '%.0f'|format(row.SessionVolume) }}</td>
-              <td>{{ row.Notes }}</td>
-            </tr>
-            {% else %}
-            <tr>
-              <td colspan="4" class="text-center text-muted py-3">No workouts logged under this program.</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="card mt-4">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <span>Exercises Not Trained in the Last {{ filters.neglected_days }} Days</span>
-    <form method="get" action="{{ url_for('reports.index') }}" class="d-flex align-items-center gap-2">
-      <input type="hidden" name="pr_exercise_id" value="{{ filters.pr_exercise_id or '' }}">
-      <input type="hidden" name="program_id" value="{{ filters.program_id or '' }}">
-      <label for="neglected_days" class="small text-muted mb-0">Window (days):</label>
-      <input type="number" min="1" max="365" class="form-control form-control-sm" style="width: 80px;" id="neglected_days" name="neglected_days" value="{{ filters.neglected_days }}">
-      <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
-    </form>
-  </div>
-  <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
-    <table class="table table-sm table-hover align-middle mb-0">
-      <thead>
-        <tr>
-          <th>Exercise</th>
-          <th>Muscle Group</th>
-          <th>Equipment</th>
-          <th>Last Trained</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in neglected %}
-        <tr>
-          <td>{{ row.Name }}</td>
-          <td>{{ row.MuscleGroup }}</td>
-          <td>{{ row.Equipment }}</td>
-          <td>{{ row.LastTrainedDate if row.LastTrainedDate else 'Never trained' }}</td>
-        </tr>
-        {% else %}
-        <tr>
-          <td colspan="4" class="text-center text-muted py-3">Every exercise has been trained within {{ filters.neglected_days }} days.</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
+<script>
+  (function () {
+    var links = document.querySelectorAll('.rp-nav a');
+    if (!('IntersectionObserver' in window) || !links.length) return;
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          links.forEach(function (a) { a.classList.remove('is-active'); });
+          var a = map[e.target.id];
+          a.classList.add('is-active');
+          var nav = a.parentNode;
+          if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = a.offsetLeft - 8;
+        }
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  })();
+</script>
 {% endblock %}
