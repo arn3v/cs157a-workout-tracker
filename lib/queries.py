@@ -343,3 +343,31 @@ REPORT_NEGLECTED_EXERCISES = """
     HAVING MAX(w.Date) < DATE_SUB(CURDATE(), INTERVAL %s DAY) OR MAX(w.Date) IS NULL
     ORDER BY LastTrainedDate ASC, e.Name ASC
 """
+
+# ---------------------------------------------------------------------------
+# Dashboard summary queries
+# ---------------------------------------------------------------------------
+
+REPORT_VOLUME_BY_MUSCLE_ALL_TIME = """
+    SELECT
+      e.MuscleGroup,
+      COUNT(*) AS TotalSets,
+      COALESCE(SUM(s.Weight * s.Reps), 0.00) AS TotalVolume
+    FROM Sets s
+    JOIN Workouts w ON s.WorkoutID = w.WorkoutID
+    JOIN Exercises e ON s.ExerciseID = e.ExerciseID
+    WHERE w.UserID = %s
+    GROUP BY e.MuscleGroup
+    ORDER BY TotalVolume DESC, TotalSets DESC, e.MuscleGroup ASC
+"""
+
+REPORT_PR_HISTORY_FOR_USER = """
+    SELECT
+      pr.ExerciseID,
+      pr.Weight,
+      pr.Reps,
+      pr.DateAchieved
+    FROM PersonalRecords pr
+    WHERE pr.UserID = %s
+    ORDER BY pr.ExerciseID ASC, pr.DateAchieved ASC, pr.RecordID ASC
+"""

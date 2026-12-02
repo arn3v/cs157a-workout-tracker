@@ -99,3 +99,17 @@ def custom_search_sets(
     with get_cursor() as (_, cursor):
         cursor.execute(sql, tuple(params))
         return cursor.fetchall()
+
+
+def volume_by_muscle_all_time(user_id: int) -> list[dict]:
+    """Aggregate lifetime set count and volume SUM(Weight * Reps) per muscle group for a user."""
+    with get_cursor() as (_, cursor):
+        cursor.execute(queries.REPORT_VOLUME_BY_MUSCLE_ALL_TIME, (user_id,))
+        return cursor.fetchall()
+
+
+def pr_history_for_user(user_id: int) -> list[dict]:
+    """Return every PR entry for a user, ordered by exercise then date (oldest first)."""
+    with get_cursor() as (_, cursor):
+        cursor.execute(queries.REPORT_PR_HISTORY_FOR_USER, (user_id,))
+        return cursor.fetchall()
