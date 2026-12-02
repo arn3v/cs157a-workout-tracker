@@ -1,14 +1,18 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Page Not Found{% endblock %}
+{% block heading %}Page Not Found{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auth.css') }}">{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7">
-    <div class="card">
-      <div class="card-body text-center py-5">
-        <h1 class="h3 mb-2">404 — Page Not Found</h1>
-        <p class="text-muted mb-4">The requested page does not exist.</p>
-        <a href="{{ url_for('main.index') }}" class="btn btn-primary">Return Home</a>
-      </div>
+{% set title_tag = 'h2' if session.get('user_id') else 'h1' %}
+<div class="err-wrap">
+  <div class="err-card">
+    <span class="err-numerals" aria-hidden="true">4<em>0</em>4</span>
+    <{{ title_tag }} class="err-title">Page Not Found</{{ title_tag }}>
+    <p class="err-text">The requested page does not exist.</p>
+    <div class="err-actions mt-4">
+      <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-lg">{{ ui.icon('home', 18) }} Return Home</a>
+      <button type="button" class="btn btn-outline-secondary btn-lg" onclick="history.back()">{{ ui.icon('arrow-left', 18) }} Go Back</button>
     </div>
   </div>
 </div>

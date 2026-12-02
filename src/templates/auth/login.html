@@ -1,35 +1,82 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui %}
 {% block title %}Login{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auth.css') }}">{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6 col-lg-5">
-    <div class="card">
-      <div class="card-header">Sign In to Workout Tracker</div>
-      <div class="card-body">
-        <form method="post" action="{{ url_for('auth.login') }}">
-          <div class="mb-3">
-            <label for="email" class="form-label">Email Address</label>
-            <input type="email" class="form-control" id="email" name="email" value="{{ email }}" required autofocus>
+<div class="auth-shell">
+  <aside class="auth-brand wt-rings">
+    <a class="auth-mark" href="{{ url_for('main.index') }}">
+      <span class="auth-mark-tile">{{ ui.icon('logo', 22) }}</span>
+      Workout Tracker
+    </a>
+    <p class="auth-headline"><span>Log every set.</span> <span>Catch every PR.</span></p>
+    <p class="auth-lede">A training log for lifters: record workouts set by set, follow a program, and watch your strength move week to week.</p>
+    <ul class="auth-features">
+      <li class="auth-feature">
+        <span class="auth-feature-tile">{{ ui.icon('dumbbell', 20) }}</span>
+        <span>
+          <span class="auth-feature-title">Log sets fast</span>
+          <span class="auth-feature-meta">Weight and reps for every set, grouped into dated workouts.</span>
+        </span>
+      </li>
+      <li class="auth-feature">
+        <span class="auth-feature-tile">{{ ui.icon('trophy', 20) }}</span>
+        <span>
+          <span class="auth-feature-title">Automatic PR detection</span>
+          <span class="auth-feature-meta">Your heaviest lift per exercise is tracked as you train.</span>
+        </span>
+      </li>
+      <li class="auth-feature">
+        <span class="auth-feature-tile">{{ ui.icon('chart', 20) }}</span>
+        <span>
+          <span class="auth-feature-title">Volume and frequency reports</span>
+          <span class="auth-feature-meta">Weekly volume by muscle group and monthly workout counts.</span>
+        </span>
+      </li>
+    </ul>
+    <div class="auth-motif" aria-hidden="true">
+      <div class="auth-motif-label">
+        <span class="wt-eyebrow">This week</span>
+        <span class="auth-motif-title">Every session,<br>one bar.</span>
+      </div>
+      <div class="auth-motif-bars">
+        <span style="--h: 38%"></span><span style="--h: 62%"></span><span style="--h: 30%"></span><span class="is-on" style="--h: 86%"></span><span style="--h: 48%"></span><span style="--h: 24%"></span><span style="--h: 56%"></span>
+      </div>
+    </div>
+  </aside>
+
+  <section class="auth-form-panel">
+    <div class="auth-form-inner">
+      <span class="wt-eyebrow">Sign in</span>
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="auth-sub">Sign in to Workout Tracker to pick up where you left off.</p>
+      <form method="post" action="{{ url_for('auth.login') }}">
+        <div class="auth-field">
+          <label for="email" class="form-label">Email Address</label>
+          <div class="auth-input">
+            {{ ui.icon('mail', 18) }}
+            <input type="email" class="form-control" id="email" name="email" value="{{ email }}" placeholder="you@example.com" autocomplete="email" required autofocus>
           </div>
-          <div class="mb-3">
-            <label for="password" class="form-label">Password</label>
-            <input type="password" class="form-control" id="password" name="password" required>
+        </div>
+        <div class="auth-field">
+          <label for="password" class="form-label">Password</label>
+          <div class="auth-input">
+            {{ ui.icon('lock', 18) }}
+            <input type="password" class="form-control" id="password" name="password" placeholder="Your password" autocomplete="current-password" required>
           </div>
-          <div class="d-grid gap-2">
-            <button type="submit" class="btn btn-primary">Sign In</button>
-          </div>
-        </form>
-        <hr class="my-3">
-        <p class="mb-2 small text-muted">
-          New lifter? <a href="{{ url_for('auth.register') }}">Create an account</a>.
-        </p>
-        <div class="border rounded p-2 bg-light small">
-          <strong>Seeded Demo Accounts (password: <code>demo1234</code>):</strong><br>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg auth-submit">Sign In {{ ui.icon('arrow-right', 18) }}</button>
+      </form>
+      <p class="auth-switch">New lifter? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+      <div class="auth-demo">
+        {{ ui.icon('info', 18) }}
+        <div>
+          <strong>Seeded Demo Accounts (password: <code>demo1234</code>):</strong>
           <code>alex.rivera@example.com</code> (Primary Demo)<br>
           <code>maya.lin@example.com</code> (Isolation Check)
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </div>
 {% endblock %}
