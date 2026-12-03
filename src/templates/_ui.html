@@ -141,3 +141,10 @@
   {% if text %}<p class="wt-empty-text">{{ text }}</p>{% endif %}
 </div>
 {%- endmacro %}
+
+{% macro n0(v) -%}{{ '{:,.0f}'.format(v | float) }}{%- endmacro %}
+
+{% macro lb(v) -%}
+{%- set f = v | float -%}
+{%- if f == (f | round(0)) -%}{{ '{:,.0f}'.format(f) }}{%- else -%}{{ '{:,.2f}'.format(f) }}{%- endif -%}
+{%- endmacro %}

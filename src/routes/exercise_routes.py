@@ -38,20 +38,12 @@ def index():
         sort_by=sort_by,
     )
     options = exercises_repo.list_filter_options()
-
-    # Library-wide totals for the filter chips (unaffected by the active filters).
-    if search or muscle_group or equipment:
-        library = exercises_repo.search_filter_sort()
-    else:
-        library = exercises
-    group_counts: dict[str, int] = {}
-    for row in library:
-        group_counts[row["MuscleGroup"]] = group_counts.get(row["MuscleGroup"], 0) + 1
+    group_counts = exercises_repo.count_by_muscle_group()
 
     return render_template(
         "exercises/index.html",
         exercises=exercises,
-        total_count=len(library),
+        total_count=sum(group_counts.values()),
         group_counts=group_counts,
         muscle_groups=options["muscle_groups"],
         equipment_list=options["equipment"],

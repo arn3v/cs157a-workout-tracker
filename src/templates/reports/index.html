@@ -4,12 +4,8 @@
 {% block heading %}Reports &amp; Search{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports.css') }}">{% endblock %}
 
-{% macro n0(v) -%}{{ '{:,.0f}'.format(v | float) }}{%- endmacro %}
-
-{% macro lb(v) -%}
-{%- set f = v | float -%}
-{%- if f == (f | round(0)) -%}{{ '{:,.0f}'.format(f) }}{%- else -%}{{ '{:,.2f}'.format(f) }}{%- endif -%}
-{%- endmacro %}
+{% set n0 = ui.n0 %}
+{% set lb = ui.lb %}
 
 {% macro sql(code, open=False) -%}
 <details class="rp-sql"{% if open %} open{% endif %}>
@@ -130,20 +126,7 @@
     {% endif %}
 
     <div class="rp-foot">
-      {{ sql("SELECT
-  YEARWEEK(w.Date, 1) AS YearWeek,
-  MIN(w.Date) AS WeekStartDate,
-  e.MuscleGroup,
-  COUNT(*) AS TotalSets,
-  SUM(s.Reps) AS TotalReps,
-  SUM(s.Weight * s.Reps) AS TotalVolume
-FROM Sets s
-JOIN Workouts w ON s.WorkoutID = w.WorkoutID
-JOIN Exercises e ON s.ExerciseID = e.ExerciseID
-WHERE w.UserID = %s
-GROUP BY YEARWEEK(w.Date, 1), e.MuscleGroup
-HAVING SUM(s.Weight * s.Reps) >= %s
-ORDER BY YearWeek DESC, TotalVolume DESC") }}
+      {{ sql(sql_previews.weekly_volume) }}
     </div>
   </div>
 </section>
@@ -201,14 +184,7 @@ ORDER BY YearWeek DESC, TotalVolume DESC") }}
         </table>
       </div>
       <div class="rp-foot rp-foot--pad">
-        {{ sql("SELECT
-  DATE_FORMAT(w.Date, '%Y-%m') AS Month,
-  COUNT(*) AS WorkoutCount,
-  COUNT(DISTINCT w.ProgramID) AS ProgramsUsed
-FROM Workouts w
-WHERE w.UserID = %s
-GROUP BY DATE_FORMAT(w.Date, '%Y-%m')
-ORDER BY Month DESC") }}
+        {{ sql(sql_previews.monthly_counts) }}
       </div>
     </div>
   </div>
@@ -258,20 +234,7 @@ ORDER BY Month DESC") }}
       {{ ui.empty('layers', 'No workouts logged under this program.', 'Pick another program to see its sessions.') }}
       {% endif %}
       <div class="rp-foot rp-foot--pad">
-        {{ sql("SELECT
-  w.WorkoutID,
-  p.ProgramID,
-  p.Name AS ProgramName,
-  w.Date,
-  w.Notes,
-  COUNT(s.SetID) AS SetCount,
-  COALESCE(SUM(s.Weight * s.Reps), 0.00) AS SessionVolume
-FROM Workouts w
-JOIN Programs p ON w.ProgramID = p.ProgramID
-LEFT JOIN Sets s ON w.WorkoutID = s.WorkoutID
-WHERE w.UserID = %s AND w.ProgramID = %s
-GROUP BY w.WorkoutID, p.ProgramID, p.Name, w.Date, w.Notes
-ORDER BY w.Date DESC, w.WorkoutID DESC") }}
+        {{ sql(sql_previews.program_workouts) }}
       </div>
     </div>
   </section>
@@ -314,19 +277,7 @@ ORDER BY w.Date DESC, w.WorkoutID DESC") }}
       {{ ui.empty('trophy', 'No PRs recorded for this exercise.', 'Choose another exercise to see its progression.') }}
       {% endif %}
       <div class="rp-foot rp-foot--pad">
-        {{ sql("SELECT
-  pr.RecordID,
-  pr.UserID,
-  pr.ExerciseID,
-  e.Name AS ExerciseName,
-  e.MuscleGroup,
-  pr.Weight,
-  pr.Reps,
-  pr.DateAchieved
-FROM PersonalRecords pr
-JOIN Exercises e ON pr.ExerciseID = e.ExerciseID
-WHERE pr.UserID = %s AND pr.ExerciseID = %s
-ORDER BY pr.DateAchieved ASC, pr.RecordID ASC") }}
+        {{ sql(sql_previews.pr_history) }}
       </div>
     </div>
   </section>
@@ -373,18 +324,7 @@ ORDER BY pr.DateAchieved ASC, pr.RecordID ASC") }}
     {% endif %}
 
     <div class="rp-foot">
-      {{ sql("SELECT
-  e.ExerciseID,
-  e.Name,
-  e.MuscleGroup,
-  e.Equipment,
-  MAX(w.Date) AS LastTrainedDate
-FROM Exercises e
-LEFT JOIN Sets s ON e.ExerciseID = s.ExerciseID
-LEFT JOIN Workouts w ON s.WorkoutID = w.WorkoutID AND w.UserID = %s
-GROUP BY e.ExerciseID, e.Name, e.MuscleGroup, e.Equipment
-HAVING MAX(w.Date) < DATE_SUB(CURDATE(), INTERVAL %s DAY) OR MAX(w.Date) IS NULL
-ORDER BY LastTrainedDate ASC, e.Name ASC") }}
+      {{ sql(sql_previews.neglected) }}
     </div>
   </div>
 </section>
@@ -443,15 +383,7 @@ ORDER BY LastTrainedDate ASC, e.Name ASC") }}
       <details class="rp-sql" open>
         <summary>{{ ui.icon('database', 15) }}<span>View SQL</span>{{ ui.icon('chevron-down', 14) }}</summary>
         <p class="rp-sql-caption">Show Parameterized SQL Query Executed</p>
-        <pre class="sql-preview"><code>SELECT s.SetID, w.WorkoutID, w.Date, p.Name AS ProgramName,
-       e.Name AS ExerciseName, e.MuscleGroup, e.Equipment,
-       s.SetNumber, s.Weight, s.Reps, (s.Weight * s.Reps) AS SetVolume
-FROM Sets s
-JOIN Workouts w ON s.WorkoutID = w.WorkoutID
-JOIN Programs p ON w.ProgramID = p.ProgramID
-JOIN Exercises e ON s.ExerciseID = e.ExerciseID
-WHERE w.UserID = %s [AND optional date_from / date_to / Weight >= %s / MuscleGroup = %s / Name LIKE %s]
-ORDER BY ...</code></pre>
+        <pre class="sql-preview"><code>{{ sql_previews.custom_search }}</code></pre>
       </details>
     </div>
   </div>

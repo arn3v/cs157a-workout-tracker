@@ -62,6 +62,13 @@ SELECT_DISTINCT_EQUIPMENT = """
     ORDER BY Equipment ASC
 """
 
+SELECT_EXERCISE_COUNTS_BY_MUSCLE = """
+    SELECT MuscleGroup, COUNT(*) AS ExerciseCount
+    FROM Exercises
+    GROUP BY MuscleGroup
+    ORDER BY MuscleGroup ASC
+"""
+
 INSERT_EXERCISE = """
     INSERT INTO Exercises (Name, MuscleGroup, Equipment)
     VALUES (%s, %s, %s)
