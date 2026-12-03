@@ -82,6 +82,10 @@ def test_exercises_crud_search_filter_sort_and_restrict():
         )
         assert any(row["ExerciseID"] == ex_id for row in matches)
 
+        counts = exercises_repo.count_by_muscle_group()
+        assert counts["Legs"] >= 1
+        assert sum(counts.values()) >= 25
+
         assert exercises_repo.update(ex_id, "Paused Front Squat", "Legs", "Barbell") is True
         updated = exercises_repo.get_by_id(ex_id)
         assert updated["Name"] == "Paused Front Squat"

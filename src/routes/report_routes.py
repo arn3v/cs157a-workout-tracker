@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import textwrap
+
 from flask import Blueprint, render_template, request
 
+from lib import queries
 from lib.repositories import (
     exercises_repo,
     personal_records_repo,
@@ -18,6 +21,23 @@ from src.routes.helpers import (
 )
 
 report_bp = Blueprint("reports", __name__, url_prefix="/reports")
+
+
+def _clean_sql(sql_text: str) -> str:
+    """Normalize indentation of SQL constants for clean UI inspection."""
+    return textwrap.dedent(sql_text).strip()
+
+
+def _sql_previews() -> dict[str, str]:
+    """Source report SQL disclosure previews directly from lib/ so they stay in sync."""
+    return {
+        "weekly_volume": _clean_sql(queries.REPORT_WEEKLY_VOLUME_BY_MUSCLE),
+        "monthly_counts": _clean_sql(queries.REPORT_MONTHLY_WORKOUT_COUNTS),
+        "program_workouts": _clean_sql(queries.REPORT_WORKOUTS_BY_PROGRAM),
+        "pr_history": _clean_sql(queries.SELECT_PR_HISTORY_FOR_USER_EXERCISE),
+        "neglected": _clean_sql(queries.REPORT_NEGLECTED_EXERCISES),
+        "custom_search": _clean_sql(reports_repo.CUSTOM_SEARCH_SQL_PREVIEW),
+    }
 
 
 @report_bp.route("")
@@ -86,6 +106,7 @@ def index():
         pr_history=pr_history,
         program_workouts=program_workouts,
         neglected=neglected,
+        sql_previews=_sql_previews(),
         filters={
             "date_from": date_from,
             "date_to": date_to,

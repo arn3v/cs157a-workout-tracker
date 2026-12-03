@@ -25,6 +25,13 @@ def list_filter_options() -> dict[str, list[str]]:
     return {"muscle_groups": muscle_groups, "equipment": equipment}
 
 
+def count_by_muscle_group() -> dict[str, int]:
+    """Return {MuscleGroup: count} aggregated directly in SQL via GROUP BY."""
+    with get_cursor(dictionary=False) as (_, cursor):
+        cursor.execute(queries.SELECT_EXERCISE_COUNTS_BY_MUSCLE)
+        return {row[0]: int(row[1]) for row in cursor.fetchall()}
+
+
 def search_filter_sort(
     search: str = "",
     muscle_group: str = "",

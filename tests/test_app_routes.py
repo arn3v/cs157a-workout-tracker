@@ -129,6 +129,12 @@ def test_full_demo_flow_through_flask_ui(client):
     assert b"Leg Press" in rep_resp.data
     assert b"Weekly Volume by Muscle Group" in rep_resp.data
     assert b"Monthly Workout Counts" in rep_resp.data
+    assert b"YEARWEEK(w.Date, 1) AS YearWeek" in rep_resp.data
+
+    # 5. Personal records page
+    pr_resp = client.get("/personal-records")
+    assert pr_resp.status_code == 200
+    assert b"Current Bests" in pr_resp.data
 
 
 def test_cross_user_isolation_in_routes(client):

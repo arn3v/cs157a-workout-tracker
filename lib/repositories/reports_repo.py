@@ -12,6 +12,18 @@ _SET_SEARCH_SORT_MAP = {
     "reps_desc": "s.Reps DESC, s.Weight DESC",
 }
 
+CUSTOM_SEARCH_SQL_PREVIEW = """
+SELECT s.SetID, w.WorkoutID, w.Date, p.Name AS ProgramName,
+       e.Name AS ExerciseName, e.MuscleGroup, e.Equipment,
+       s.SetNumber, s.Weight, s.Reps, (s.Weight * s.Reps) AS SetVolume
+FROM Sets s
+JOIN Workouts w ON s.WorkoutID = w.WorkoutID
+JOIN Programs p ON w.ProgramID = p.ProgramID
+JOIN Exercises e ON s.ExerciseID = e.ExerciseID
+WHERE w.UserID = %s [AND optional date_from / date_to / Weight >= %s / MuscleGroup = %s / Name LIKE %s]
+ORDER BY ...
+"""
+
 
 def weekly_volume_by_muscle(user_id: int, min_volume: float = 0.0) -> list[dict]:
     """Aggregate weekly training volume SUM(Weight * Reps) grouped by week and muscle group."""

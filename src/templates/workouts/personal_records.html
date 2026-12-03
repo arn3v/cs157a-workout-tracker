@@ -4,12 +4,8 @@
 {% block heading %}Personal Records{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/records.css') }}">{% endblock %}
 
-{% macro lb(v) -%}
-{%- set f = v | float -%}
-{%- if f == (f | round(0)) -%}{{ '{:,.0f}'.format(f) }}{%- else -%}{{ '{:,.2f}'.format(f) }}{%- endif -%}
-{%- endmacro %}
-
 {% block content %}
+{% set lb = ui.lb %}
 {% set tones = ['lime', 'mint', 'stone'] %}
 {% set best_ids = current_prs | map(attribute='RecordID') | list %}
 {% set ns = namespace(selected=None) %}
