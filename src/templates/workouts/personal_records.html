@@ -5,7 +5,7 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/records.css') }}">{% endblock %}
 
 {% block content %}
-{% set lb = ui.lb %}
+{% set lb = fmt_weight %}
 {% set tones = ['lime', 'mint', 'stone'] %}
 {% set best_ids = current_prs | map(attribute='RecordID') | list %}
 {% set ns = namespace(selected=None) %}
@@ -23,7 +23,7 @@
     {% for pr in current_prs %}
     {% set tone = tones[loop.index0 % 3] %}
     <a class="wt-card wt-card--{{ tone }} wt-rings pr-best{% if pr.ExerciseID == selected_exercise_id %} wt-framed is-selected{% endif %}"
-       href="{{ url_for('workouts.personal_records', exercise_id=pr.ExerciseID) }}"
+       href="{{ url_for('pr.personal_records', exercise_id=pr.ExerciseID) }}"
        aria-label="{{ pr.ExerciseName }} history">
       <div class="pr-best-top">
         <div class="pr-best-name">
@@ -59,7 +59,7 @@
 
     <div class="wt-card wt-card--flush">
       <div class="pr-history-bar">
-        <form method="get" action="{{ url_for('workouts.personal_records') }}" class="pr-filter">
+        <form method="get" action="{{ url_for('pr.personal_records') }}" class="pr-filter">
           <label for="pr_filter_ex" class="visually-hidden">Exercise</label>
           <span class="pr-filter-icon" aria-hidden="true">{{ ui.icon('dumbbell', 18) }}</span>
           <select id="pr_filter_ex" name="exercise_id" class="form-select form-select-sm pr-pill-select" onchange="this.form.submit()">
@@ -111,7 +111,7 @@
             <span class="pr-tl-weight">{{ lb(row.Weight) }}<small>lb</small></span>
             <span class="pr-tl-reps">x {{ row.Reps }}</span>
           </div>
-          <form method="post" action="{{ url_for('workouts.delete_personal_record', record_id=row.RecordID) }}" onsubmit="return confirm('Delete PR #{{ row.RecordID }}?');" class="pr-tl-action">
+          <form method="post" action="{{ url_for('pr.delete_personal_record', record_id=row.RecordID) }}" onsubmit="return confirm('Delete PR #{{ row.RecordID }}?');" class="pr-tl-action">
             <button type="submit" class="wt-icon-btn wt-icon-btn--danger" aria-label="Delete PR #{{ row.RecordID }}" title="Delete PR #{{ row.RecordID }}">{{ ui.icon('trash', 16) }}</button>
           </form>
         </li>
@@ -128,7 +128,7 @@
       <h2 class="wt-section-title" id="pr-add-title">Record Historical PR Manually</h2>
     </div>
     <div class="wt-card">
-      <form method="post" action="{{ url_for('workouts.personal_records') }}" class="pr-form">
+      <form method="post" action="{{ url_for('pr.personal_records') }}" class="pr-form">
         <div class="pr-form-full">
           <label for="pr_ex" class="form-label">Exercise</label>
           <select class="form-select" id="pr_ex" name="exercise_id" required>

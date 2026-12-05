@@ -6,6 +6,8 @@ from functools import wraps
 
 from flask import flash, redirect, session, url_for
 
+from lib.repositories import personal_records_repo
+
 
 def login_required(view_func):
     """Redirect unauthenticated visitors to the login page."""
@@ -45,3 +47,25 @@ def parse_optional_float(raw_value: str | None) -> float | None:
         return float(clean)
     except ValueError:
         return None
+
+
+def resolve_pr_exercise_id(
+    user_id: int,
+    raw_exercise_id: str | None,
+    exercises: list[dict],
+    current_prs: list[dict] | None = None,
+) -> int | None:
+    """Choose the requested exercise ID, or default to one with existing PRs."""
+    selected = parse_optional_int(raw_exercise_id)
+    if selected is not None:
+        return selected
+    prs = (
+        current_prs
+        if current_prs is not None
+        else personal_records_repo.list_current_best_for_user(user_id)
+    )
+    if prs:
+        return prs[0]["ExerciseID"]
+    if exercises:
+        return exercises[0]["ExerciseID"]
+    return None

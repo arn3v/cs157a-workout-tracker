@@ -9,9 +9,11 @@ from flask import Flask, jsonify, render_template
 
 from lib.db import check_connection
 from lib.exceptions import DatabaseConnectionError, DatabaseError
+from src.presenters.formatters import fmt_date, fmt_num, fmt_weight
 from src.routes.auth_routes import auth_bp
 from src.routes.exercise_routes import exercise_bp
 from src.routes.main_routes import main_bp
+from src.routes.pr_routes import pr_bp
 from src.routes.program_routes import program_bp
 from src.routes.report_routes import report_bp
 from src.routes.workout_routes import workout_bp
@@ -32,13 +34,19 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
 
-    # Register modular blueprints.
+    # Register modular blueprints and shared template formatters.
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(exercise_bp)
     app.register_blueprint(program_bp)
     app.register_blueprint(workout_bp)
+    app.register_blueprint(pr_bp)
     app.register_blueprint(report_bp)
+    app.jinja_env.globals.update(
+        fmt_date=fmt_date,
+        fmt_num=fmt_num,
+        fmt_weight=fmt_weight,
+    )
 
     @app.route("/health")
     def health():

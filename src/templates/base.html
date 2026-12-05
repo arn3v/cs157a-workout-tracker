@@ -39,7 +39,7 @@
     ('workouts.list_workouts', 'calendar', 'Workouts', ep in ['workouts.list_workouts', 'workouts.detail', 'workouts.edit_set']),
     ('exercises.index', 'dumbbell', 'Exercises', request.blueprint == 'exercises'),
     ('programs.index', 'layers', 'Programs', request.blueprint == 'programs'),
-    ('workouts.personal_records', 'trophy', 'Personal Records', ep == 'workouts.personal_records'),
+    ('pr.personal_records', 'trophy', 'Personal Records', ep == 'pr.personal_records'),
     ('reports.index', 'chart', 'Reports & Search', request.blueprint == 'reports')
   ] %}
   <div class="wt-shell">

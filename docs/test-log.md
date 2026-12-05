@@ -113,3 +113,12 @@
 - **Container Pytest (`workout_tracker_demo`):** `docker compose exec -T app python -m pytest -v` -> **20 passed in 3.02s**.
 - **Host Pytest (`workout_tracker`):** `.venv/bin/python -m pytest -v` -> **20 passed in 4.11s**.
 - **Browser Audit:** All routes (`/dashboard`, `/workouts`, `/workouts/new`, `/workouts/1`, `/exercises`, `/exercises?muscle_group=Legs`, `/programs`, `/personal-records`, `/reports`, `/profile`) returned `200 OK` with `0` JavaScript errors; zero SQL strings remain in `src/`.
+
+---
+
+## 7. Presentation-Layer Simplification & Verification (2026-12-05)
+
+- **Scope:** Extracted shared Jinja formatters (`fmt_date`, `fmt_num`, `fmt_weight`, `fmt_compact`) into `src/presenters/formatters.py` (registered globally in `src/app.py`), simplified `src/presenters/dashboard.py` (`_smooth_svg_path`) and `src/templates/_ui.html`, extracted `resolve_pr_exercise_id` into `src/routes/helpers.py`, and split personal-record routes into `src/routes/pr_routes.py` (`pr_bp`).
+- **Container Pytest (`workout_tracker_demo`):** `docker compose exec -T app python -m pytest -v` -> **20 passed in 1.97s**.
+- **Host Pytest (`workout_tracker`):** `.venv/bin/python -m pytest -v` -> **20 passed in 3.02s**.
+- **Browser Audit:** All routes (`/login`, `/dashboard`, `/workouts`, `/workouts/new`, `/workouts/1`, `/exercises`, `/exercises?muscle_group=Legs`, `/programs`, `/personal-records`, `/reports`, `/reports?pr_exercise_id=1`, `/profile`) returned `200 OK` with `0` JavaScript errors; zero SQL strings remain in `src/`.

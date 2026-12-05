@@ -4,8 +4,8 @@
 {% block heading %}Reports &amp; Search{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reports.css') }}">{% endblock %}
 
-{% set n0 = ui.n0 %}
-{% set lb = ui.lb %}
+{% set n0 = fmt_num %}
+{% set lb = fmt_weight %}
 
 {% macro sql(code, open=False) -%}
 <details class="rp-sql"{% if open %} open{% endif %}>

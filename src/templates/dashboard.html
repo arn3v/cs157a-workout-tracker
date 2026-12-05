@@ -54,7 +54,7 @@
   </section>
 
   <section class="dash-prs" aria-labelledby="dash-prs-title">
-    {{ ui.section_head('Current Best PRs', url_for('workouts.personal_records'), 'PR History') }}
+    {{ ui.section_head('Current Best PRs', url_for('pr.personal_records'), 'PR History') }}
     {% if current_prs %}
     <div class="dash-pr-strip" tabindex="0" aria-label="Current best personal records">
       {% for pr in current_prs %}
