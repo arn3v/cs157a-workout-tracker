@@ -36,18 +36,19 @@ def parse_set_values(raw_exercise_id, raw_weight, raw_reps, raw_set_number=None)
         raise ValidationError("Each set must select a valid exercise.")
 
     try:
-        weight = Decimal(str(raw_weight).strip()).quantize(Decimal("0.01"))
+        raw_dec = Decimal(str(raw_weight).strip())
     except (InvalidOperation, AttributeError) as exc:
         raise ValidationError("Set weight must be a valid number (use 0 for bodyweight).") from exc
-    if weight < Decimal("0.00") or weight > Decimal("9999.99"):
+    if not raw_dec.is_finite() or raw_dec < Decimal("0") or raw_dec > Decimal("9999.99"):
         raise ValidationError("Set weight must be between 0.00 and 9999.99.")
+    weight = raw_dec.quantize(Decimal("0.01"))
 
     try:
         reps = int(raw_reps)
     except (TypeError, ValueError) as exc:
         raise ValidationError("Set reps must be a positive integer.") from exc
-    if reps <= 0:
-        raise ValidationError("Set reps must be greater than zero.")
+    if reps <= 0 or reps > 2_147_483_647:
+        raise ValidationError("Set reps must be between 1 and 2147483647.")
 
     if raw_set_number is None:
         return exercise_id, weight, reps

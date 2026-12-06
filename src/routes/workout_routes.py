@@ -1,4 +1,4 @@
-"""Workout logging, history, set editing, and personal-record routes."""
+"""Workout logging, history, and set management routes."""
 
 from __future__ import annotations
 

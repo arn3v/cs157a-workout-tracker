@@ -46,6 +46,7 @@ def evaluate_and_record_pr(
     if not is_new_pr(weight, reps, current_best):
         return None
 
+    # Append a new milestone row rather than updating so full PR progression history stays intact.
     cursor.execute(
         queries.INSERT_PERSONAL_RECORD,
         (user_id, exercise_id, weight, reps, date_achieved.isoformat()),

@@ -20,7 +20,6 @@ from lib.repositories import (
     personal_records_repo,
     programs_repo,
     reports_repo,
-    sets_repo,
     users_repo,
     workouts_repo,
 )
@@ -262,3 +261,12 @@ def test_validation_rejects_invalid_inputs():
             notes="Valid notes",
             sets_payload=[{"exercise_id": 1, "weight": "100", "reps": "0"}],
         )
+    for bad_weight, bad_reps in [("NaN", "5"), ("-0.001", "5"), ("100", "2147483648")]:
+        with pytest.raises(ValidationError):
+            log_workout_with_sets(
+                user_id=1,
+                program_id=1,
+                workout_date="2026-11-28",
+                notes="Valid notes",
+                sets_payload=[{"exercise_id": 1, "weight": bad_weight, "reps": bad_reps}],
+            )

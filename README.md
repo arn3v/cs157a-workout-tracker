@@ -44,8 +44,9 @@ cs157a-workout-tracker/
   docker-compose.yml
   .env.example
   requirements.txt
-  src/                     # Presentation tier (Flask 3 factory, blueprints, Jinja2 templates, Bootstrap 5)
+  src/                     # Presentation tier (Flask 3 factory, blueprints, presenters, Jinja2 UI)
     app.py
+    presenters/
     routes/
     templates/
     static/
