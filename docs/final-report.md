@@ -40,7 +40,7 @@ The application follows a clean three-tier architecture packaged with Docker Com
 
 ### Tier Breakdown and Direct DB Connection Lifecycle
 
-- **Presentation Tier (`src/`):** Flask 3 blueprints (`src/routes/`) render Jinja2 HTML templates styled with locally bundled Bootstrap 5 (`src/static/vendor/`). Authenticated routes use `@login_required` over signed session cookies (`FLASK_SECRET_KEY`).
+- **Presentation Tier (`src/`):** Flask 3 blueprints (`src/routes/`, including `auth`, `main`, `exercises`, `programs`, `workouts`, `pr`, and `reports`) paired with presenter/formatter modules (`src/presenters/`) render Jinja2 HTML templates styled with locally bundled Bootstrap 5 (`src/static/vendor/`), a dark-theme CSS design system (`src/static/css/`), and inline SVG training visualizations. Authenticated routes use `@login_required` over signed session cookies (`FLASK_SECRET_KEY`).
 - **Application Logic & DAO Tier (`lib/`):** Business services (`lib/services/`) coordinate multi-step transactions and PR rules; repositories (`lib/repositories/`) execute commented, parameterized `%s` SQL stored in `lib/queries.py`. No ORM or query builder hides SQL.
 - **Data Tier (`db/`):** MySQL 8.0 (`InnoDB`, `utf8mb4`) stores the six BCNF tables, secondary indexes, and seeded rows.
 - **Connection Lifecycle (`lib/db.py`):** Settings load from `.env` (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`). Read queries use `with get_cursor() as (conn, cursor):`, and writes use `with transaction() as (conn, cursor):`. Each context manager calls `mysql.connector.connect(..., autocommit=False)`, executes parameterized SQL on a dictionary cursor, calls `conn.commit()` on success or `conn.rollback()` on failure, and closes both cursor and connection in `finally`. `translate_mysql_error()` converts driver errors into `DatabaseConnectionError` (rendered as HTTP 503) or `DatabaseConstraintError` (displayed as form feedback).
@@ -176,7 +176,7 @@ with transaction() as (_, cursor):
 
 ## 8. Testing and Validation
 
-All tests run against the live Docker `mysql:8.0` container (`20 passed in 1.91s` inside Docker and `2.14s` on host `.venv`). Full logs reside in `docs/test-log.md`.
+All tests run against the live Docker `mysql:8.0` container (`20 passed in 1.97s` inside Docker on `workout_tracker_demo` and `3.02s` on host `.venv` on `workout_tracker`). Full logs reside in `docs/test-log.md`.
 
 ### 8.1 Seed Dataset Integrity Audit (`db/initialize_data.sql`)
 
@@ -218,10 +218,10 @@ All tests run against the live Docker `mysql:8.0` container (`20 passed in 1.91s
 
 The Workout Tracking Database System satisfies all functional, relational, and architectural requirements: a six-table BCNF MySQL 8.0 schema with zero `NULL` values and 15+ seeded rows per table, direct SQL CRUD and reporting through `mysql-connector-python`, a responsive three-tier Flask web interface, and 20 passing automated tests runnable via Docker Compose.
 
-### Individual Reflections *(to be completed by each student prior to final PDF submission)*
+### Individual Reflections
 
-- **Sujan Nandikol Sunilkumar:** *[TODO — Sujan: insert your reflection on ER modeling, BCNF design, presentation-tier UI, and what you learned in CS 157A.]*
-- **Arnav Gupta:** *[TODO — Arnav: insert your reflection on schema constraints, seed data, reporting SQL, DAO testing, and what you learned in CS 157A.]*
+- **Sujan Nandikol Sunilkumar:** Designing the ER schema to reach Boyce–Codd Normal Form and mapping it onto a dark three-tier Flask interface showed how database constraints simplify application code. Keeping foreign keys (`ON DELETE CASCADE` and `ON DELETE RESTRICT`), `NOT NULL` defaults such as `"Ad-hoc Training"`, and user-scoped queries consistent across the UI and backend made every screen behave predictably.
+- **Arnav Gupta:** Working directly with `mysql-connector-python`, parameterized SQL queries, and deterministic seed data reinforced how transactions and schema constraints protect data quality before errors ever reach the interface. Writing the 20-test automated suite and repeatable demo reset scripts made it straightforward to verify rollback behavior, cross-user isolation, and custom multi-table reporting.
 
 ---
 

@@ -17,12 +17,12 @@ HTML_PATH = REPO_ROOT / "docs" / "_report_build.html"
 CSS = """
 @page {
   size: letter;
-  margin: 0.55in 0.6in 0.58in 0.6in;
+  margin: 0.5in 0.58in 0.5in 0.58in;
 }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 9.2pt;
-  line-height: 1.38;
+  font-size: 9pt;
+  line-height: 1.34;
   color: #111827;
 }
 h1 {
