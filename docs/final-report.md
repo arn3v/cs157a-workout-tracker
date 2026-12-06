@@ -1,71 +1,76 @@
 <!-- Keep final exported PDF strictly at or below 10 pages. -->
 
-# Workout Tracking Database System — Final Project Report
+# Workout Tracking Database System final project report
 
-**Course:** CS 157A — Introduction to Database Management Systems, Section 04  
-**Semester:** Fall 2026 — San José State University  
-**Instructor:** Dr. Tahereh Arabghalizi (`tahereh.arabghalizi@sjsu.edu`)  
-**Presentation Date:** December 2, 2026 | **Submission Deadline:** December 7, 2026  
+**Course.** CS 157A, Introduction to Database Management Systems, Section 04.  
+**Semester.** Fall 2026 at San José State University.  
+**Instructor.** Dr. Tahereh Arabghalizi (`tahereh.arabghalizi@sjsu.edu`).  
+**Schedule.** Presentation on December 2, 2026, final submission on December 7, 2026.  
 
-**Team Members:**
+**Team members:**
 
-- **Sujan Nandikol Sunilkumar** — Student ID: `017872517` — `sujan.nandikolsunilkumar@sjsu.edu`
-- **Arnav Gupta** — Student ID: `018093374` — `arnav.gupta@sjsu.edu`
+- **Sujan Nandikol Sunilkumar**, Student ID `017872517`, `sujan.nandikolsunilkumar@sjsu.edu`
+- **Arnav Gupta**, Student ID `018093374`, `arnav.gupta@sjsu.edu`
 
 ---
 
 ## 1. Introduction
 
-Strength athletes and everyday gym lifters routinely track exercises, weights, repetitions, and personal records (PRs) across multi-week training cycles. Spreadsheets and paper notebooks make longitudinal analysis error-prone: querying weekly muscle-group volume, tracking historical PR milestones, or searching past heavy sets across workouts requires structured relational queries.
+Strength athletes and gym lifters track exercises, weights, reps, and personal records (PRs) across multi-week training cycles. Spreadsheets and paper notebooks make multi-week analysis error-prone. Calculating weekly muscle volume, browsing PR progressions, or filtering past heavy sets requires structured relational queries.
 
-The **Workout Tracking Database System** solves this problem using a laptop-runnable **three-tier web application** backed by **MySQL 8.0** and written in **Python 3.12** using **Flask 3** and the direct **`mysql-connector-python`** driver (no ORM). Every database table enforces **Boyce–Codd Normal Form (BCNF)**, disallows `NULL` values across all 28 attributes, and is seeded with at least 15 records per table.
+The Workout Tracking Database System solves this with a three-tier web application running on Python 3.12, Flask 3, and MySQL 8.0 through the direct `mysql-connector-python` driver with no ORM. All six database tables satisfy Boyce-Codd Normal Form (BCNF), enforce `NOT NULL` on all 28 columns, and ship with at least 15 rows per table.
 
 ---
 
 ## 2. Objectives
 
-1. **Design a BCNF Relational Schema:** Model `Users`, `Exercises`, `Programs`, `Workouts`, `Sets`, and `PersonalRecords` with strict primary keys, foreign keys, `UNIQUE`, `CHECK`, and `NOT NULL` constraints.
-2. **Build a Three-Tier Architecture Without an ORM:** Separate the Flask HTML presentation tier (`src/`), Python DAO/service logic (`lib/`), and MySQL 8.0 data tier (`db/`), executing all SQL explicitly via `mysql-connector-python`.
-3. **Support Complete CRUD and Search/Filter/Sort:** Allow authenticated lifters to create, view, update, and delete records across the schema, filter and sort exercises and workouts, and run multi-criteria custom set searches.
-4. **Automate Personal Record Detection and Analytics:** Automatically append `PersonalRecords` milestones when a logged or edited set beats prior performance, and generate weekly volume, PR history, monthly workout count, program session, and neglected-exercise reports.
-5. **Validate Integrity and Resilience:** Confirm zero-`NULL` seed rules, transactional rollback, cross-user SQL isolation, SQL-injection safety, and graceful HTTP 503 handling when MySQL is unavailable.
+1. **Design a BCNF relational schema.** Model `Users`, `Exercises`, `Programs`, `Workouts`, `Sets`, and `PersonalRecords` with primary keys, foreign keys, `UNIQUE`, `CHECK`, and `NOT NULL` constraints.
+2. **Build a three-tier architecture without an ORM.** Separate Flask HTML rendering (`src/`), Python DAO and service logic (`lib/`), and MySQL 8.0 storage (`db/`), running all SQL directly through `mysql-connector-python`.
+3. **Support full CRUD and search.** Let signed-in lifters create, view, update, and delete rows across the schema, filter and sort exercises and workouts, and run multi-criteria set searches.
+4. **Automate PR tracking and training reports.** Append `PersonalRecords` milestones when a saved or edited set beats prior performance, and generate weekly volume, PR history, monthly workout count, program session, and neglected-exercise reports.
+5. **Verify data integrity and failure handling.** Prove zero-`NULL` seed data, transactional rollback, user-scoped SQL isolation, SQL-injection defense, and HTTP 503 error pages when MySQL stops.
 
 ---
 
-## 3. System Architecture
+## 3. System architecture
 
-The application follows a clean three-tier architecture packaged with Docker Compose (`mysql:8.0` and `python:3.12-slim`) alongside a documented local MySQL fallback.
+The project uses a three-tier design packaged with Docker Compose (`mysql:8.0` and `python:3.12-slim`) plus a documented local MySQL setup.
 
 ![Three-Tier System Architecture](architecture-diagram.png)
 
-### Tier Breakdown and Direct DB Connection Lifecycle
+### Tier breakdown and direct DB connection lifecycle
 
-- **Presentation Tier (`src/`):** Flask 3 blueprints (`src/routes/`, including `auth`, `main`, `exercises`, `programs`, `workouts`, `pr`, and `reports`) paired with presenter/formatter modules (`src/presenters/`) render Jinja2 HTML templates styled with locally bundled Bootstrap 5 (`src/static/vendor/`), a dark-theme CSS design system (`src/static/css/`), and inline SVG training visualizations. Authenticated routes use `@login_required` over signed session cookies (`FLASK_SECRET_KEY`).
-- **Application Logic & DAO Tier (`lib/`):** Business services (`lib/services/`) coordinate multi-step transactions and PR rules; repositories (`lib/repositories/`) execute commented, parameterized `%s` SQL stored in `lib/queries.py`. No ORM or query builder hides SQL.
-- **Data Tier (`db/`):** MySQL 8.0 (`InnoDB`, `utf8mb4`) stores the six BCNF tables, secondary indexes, and seeded rows.
-- **Connection Lifecycle (`lib/db.py`):** Settings load from `.env` (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`). Read queries use `with get_cursor() as (conn, cursor):`, and writes use `with transaction() as (conn, cursor):`. Each context manager calls `mysql.connector.connect(..., autocommit=False)`, executes parameterized SQL on a dictionary cursor, calls `conn.commit()` on success or `conn.rollback()` on failure, and closes both cursor and connection in `finally`. `translate_mysql_error()` converts driver errors into `DatabaseConnectionError` (rendered as HTTP 503) or `DatabaseConstraintError` (displayed as form feedback).
+- **Presentation tier (`src/`).** Flask 3 blueprints (`auth`, `main`, `exercises`, `programs`, `workouts`, `pr`, and `reports` under `src/routes/`) work with formatters in `src/presenters/` to render Jinja2 HTML templates. Templates use bundled Bootstrap 5 (`src/static/vendor/`), custom dark CSS (`src/static/css/`), and inline SVG charts. Protected routes enforce `@login_required` with signed session cookies (`FLASK_SECRET_KEY`).
+- **Application logic and DAO tier (`lib/`).** Services (`lib/services/`) coordinate multi-step transactions and PR rules. Repositories (`lib/repositories/`) run commented, `%s`-parameterized SQL queries from `lib/queries.py` without an ORM or query builder.
+- **Data tier (`db/`).** MySQL 8.0 (`InnoDB`, `utf8mb4`) stores all six BCNF tables, secondary indexes, and seeded rows.
+- **Connection lifecycle (`lib/db.py`).** Connection settings load from `.env` (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`). Reads open `with get_cursor() as (conn, cursor):` and writes open `with transaction() as (conn, cursor):`. Each context manager calls `mysql.connector.connect(..., autocommit=False)`, opens a dictionary cursor, commits on success or rolls back on error, and closes both objects in `finally`. `translate_mysql_error()` maps MySQL failures into `DatabaseConnectionError` for HTTP 503 screens or `DatabaseConstraintError` for inline form alerts.
 
 ---
 
-## 4. Database Design
+## 4. Database design
 
-### 4.1 Entity-Relationship Diagram (BCNF)
+### 4.1 Entity-Relationship diagram
 
 ![Workout Tracking ER Diagram](er-diagram.png)
 
-**Deviations from Proposal Diagram:** (1) All columns are strictly `NOT NULL`, including `Workouts.ProgramID` (standalone sessions reference the seeded `"Ad-hoc Training"` program rather than `NULL`); (2) `Programs.Name` adds `UNIQUE`; (3) schema normalization is explicitly stated at **BCNF** per final course specifications.
+Changes from the proposal diagram:
 
-### 4.2 Normalization Justification (BCNF)
+- Every column is `NOT NULL`, including `Workouts.ProgramID`, which links unprogrammed sessions to a seeded `"Ad-hoc Training"` row rather than using `NULL`.
+- `Programs.Name` enforces a `UNIQUE` constraint.
+- Normalization is documented at Boyce-Codd Normal Form (BCNF) to match final course requirements.
 
-Every relation satisfies Boyce–Codd Normal Form (`X → Y` implies `X` is a superkey):
-- **`Users`:** `UserID -> Name, Email, PasswordHash` and `Email -> UserID, Name, PasswordHash` (both `UserID` and `Email` are candidate keys).
-- **`Exercises`:** `ExerciseID -> Name, MuscleGroup, Equipment` and `(Name, Equipment) -> ExerciseID, MuscleGroup` (both are candidate keys). `MuscleGroup` and `Equipment` are stored once on `Exercises`, preventing transitive dependencies in `Sets` or `PersonalRecords`.
-- **`Programs`:** `ProgramID -> Name, DurationWeeks` and `Name -> ProgramID, DurationWeeks` (both candidate keys).
-- **`Workouts`:** `WorkoutID -> UserID, ProgramID, Date, Notes` (`WorkoutID` is the primary key).
-- **`Sets`:** `SetID -> WorkoutID, ExerciseID, SetNumber, Weight, Reps` and `(WorkoutID, ExerciseID, SetNumber) -> SetID, Weight, Reps` (both candidate keys).
-- **`PersonalRecords`:** `RecordID -> UserID, ExerciseID, Weight, Reps, DateAchieved` (`RecordID` is the primary key; `(UserID, ExerciseID)` is intentionally non-unique to retain historical milestones).
+### 4.2 Normalization justification
 
-### 4.3 Complete Relational Schema (Attributes, Types, Keys, Constraints)
+Every relation satisfies Boyce-Codd Normal Form, where `X -> Y` holds only when `X` is a superkey:
+
+- **`Users`.** `UserID -> Name, Email, PasswordHash` and `Email -> UserID, Name, PasswordHash`. Both `UserID` and `Email` are candidate keys.
+- **`Exercises`.** `ExerciseID -> Name, MuscleGroup, Equipment` and `(Name, Equipment) -> ExerciseID, MuscleGroup`. Both determinants are candidate keys. Storing `MuscleGroup` and `Equipment` on `Exercises` prevents transitive dependencies inside `Sets` and `PersonalRecords`.
+- **`Programs`.** `ProgramID -> Name, DurationWeeks` and `Name -> ProgramID, DurationWeeks`. Both determinants are candidate keys.
+- **`Workouts`.** `WorkoutID -> UserID, ProgramID, Date, Notes`. `WorkoutID` is the primary key.
+- **`Sets`.** `SetID -> WorkoutID, ExerciseID, SetNumber, Weight, Reps` and `(WorkoutID, ExerciseID, SetNumber) -> SetID, Weight, Reps`. Both determinants are candidate keys.
+- **`PersonalRecords`.** `RecordID -> UserID, ExerciseID, Weight, Reps, DateAchieved`. `RecordID` is the primary key, while `(UserID, ExerciseID)` stays non-unique so historical milestones remain in the table.
+
+### 4.3 Complete relational schema
 
 | Table | Attribute | Data Type | Keys & Constraints |
 | --- | --- | --- | --- |
@@ -98,48 +103,48 @@ Every relation satisfies Boyce–Codd Normal Form (`X → Y` implies `X` is a su
 | | `Reps` | `INT` | `NOT NULL`, `CHECK (Reps > 0)` |
 | | `DateAchieved` | `DATE` | `NOT NULL`, `INDEX idx_pr_user_ex_date` |
 
-### 4.4 Relationships & Cardinalities
+### 4.4 Relationships and cardinalities
 
-- `Users` (1) : (N) `Workouts` — each user logs many workouts (`RESTRICT` delete).
-- `Programs` (1) : (N) `Workouts` — each program structures many workouts (`RESTRICT` delete).
-- `Workouts` (1) : (N) `Sets` — each workout contains many sets (`CASCADE` delete removes sets when workout is deleted).
-- `Exercises` (1) : (N) `Sets` — each exercise appears in many sets (`RESTRICT` prevents deleting referenced exercises).
-- `Users` (1) : (N) `PersonalRecords` — each user earns many PR milestones (`CASCADE` delete).
-- `Exercises` (1) : (N) `PersonalRecords` — each exercise tracks many PR milestones (`RESTRICT` delete).
+- `Users` 1 to N `Workouts`. One user logs many workouts (`RESTRICT` delete).
+- `Programs` 1 to N `Workouts`. One program structures many workouts (`RESTRICT` delete).
+- `Workouts` 1 to N `Sets`. Deleting a workout deletes its child sets (`CASCADE` delete).
+- `Exercises` 1 to N `Sets`. Referenced exercises cannot be deleted (`RESTRICT` delete).
+- `Users` 1 to N `PersonalRecords`. Deleting a user deletes their PR rows (`CASCADE` delete).
+- `Exercises` 1 to N `PersonalRecords`. Referenced exercises stay protected (`RESTRICT` delete).
 
 ---
 
-## 5. Functional Requirements
+## 5. Functional requirements
 
-**User Role & Access Control:** The system serves authenticated **Lifters**. Visitors authenticate via `/login` or `/register` (PBKDF2-SHA256 passwords in `Users`). Session cookies store `UserID`, and every workout, set, PR, and analytics SQL query enforces `WHERE UserID = %s`. (A secondary coach role is deferred to Future Enhancements.)
+The application serves authenticated Lifters through `/login` and `/register`, storing PBKDF2-SHA256 hashes in `Users`. Signed session cookies hold `UserID`, and workout, set, PR, and report SQL queries filter with `WHERE UserID = %s`. A coach role is listed under Future enhancements.
 
-| Feature | User & Access | Process | Inputs | Outputs |
+| Feature | Route | Process | Inputs | Outputs |
 | --- | --- | --- | --- | --- |
-| **Register / Login / Profile** | Lifter via `/register`, `/login`, `/profile` | Hash password (`pbkdf2:sha256`), verify hash, update `Users` | Name, Email, Password | Authenticated session cookie; updated profile |
-| **Dashboard (View)** | Signed-in Lifter via `/dashboard` | Query latest 6 workouts (`Workouts` + `Programs` + `Sets` aggregate) and best PR per exercise | Session `UserID` | Summary counts, recent sessions table, current PRs |
-| **Exercise Library (CRUD + Search/Filter/Sort)** | Signed-in Lifter via `/exercises` | Dynamic parameterized `SELECT` with `LIKE`, `MuscleGroup`, `Equipment`, allow-listed `ORDER BY`; `INSERT`/`UPDATE`/`DELETE` | Search term, muscle, equipment, sort key; exercise attributes | Filtered exercise table; FK protection message on referenced delete |
-| **Programs (CRUD)** | Signed-in Lifter via `/programs` | List programs with user session counts; `INSERT`/`UPDATE`/`DELETE` | Program `Name`, `DurationWeeks > 0` | Program table; workout filter links |
-| **Log Workout (Add + Auto PR)** | Signed-in Lifter via `/workouts/new` | Single transaction: validate program, insert `Workouts`, insert `N` `Sets`, evaluate PR rule (`Weight > best` or `Weight = best` and `Reps > best`) | `Date`, `ProgramID`, `Notes`, array of `(ExerciseID, Weight, Reps)` | Saved workout detail view + `"New PR achieved!"` alerts |
-| **Edit / Delete Workout & Sets** | Signed-in Lifter via `/workouts`, `/workouts/<id>`, `/sets/<id>/edit` | Ownership-checked `UPDATE`/`DELETE` on `Workouts` and `Sets`; workout delete cascades sets | `WorkoutID` / `SetID`, updated `Weight`, `Reps`, `SetNumber`, `Notes` | Updated row display or verified removal from history |
-| **Reports & Custom SQL Search** | Signed-in Lifter via `/reports` | Execute `JOIN`/`GROUP BY`/`HAVING` reports + multi-criteria set search | Date range, min weight, muscle group, exercise query, sort key, min volume, neglected-day window | Weekly volume (`SUM(Weight * Reps)`), PR history, monthly counts, program sessions, matching sets |
+| **Register, login, profile** | `/register`, `/login`, `/profile` | Hash and verify password with `pbkdf2:sha256`, update `Users` | Name, Email, Password | Signed session cookie and updated profile |
+| **Dashboard** | `/dashboard` | Query latest 6 workouts across `Workouts`, `Programs`, and `Sets` plus best PR per exercise | Session `UserID` | Summary counts, recent sessions table, current PRs |
+| **Exercise library** | `/exercises` | Parameterized `SELECT` with `LIKE`, `MuscleGroup`, `Equipment`, allow-listed `ORDER BY`, plus `INSERT`, `UPDATE`, `DELETE` | Search term, muscle, equipment, sort key, exercise fields | Filtered table and FK error alert on referenced delete |
+| **Programs** | `/programs` | List programs with user workout counts plus `INSERT`, `UPDATE`, `DELETE` | Program `Name`, `DurationWeeks > 0` | Program table and workout filter links |
+| **Log workout and auto PR** | `/workouts/new` | Single transaction: check program, insert `Workouts`, insert sets, evaluate `Weight > best` or `Weight = best` with `Reps > best` | `Date`, `ProgramID`, `Notes`, array of `(ExerciseID, Weight, Reps)` | Workout detail page and `"New PR achieved!"` alerts |
+| **Edit or delete workouts and sets** | `/workouts`, `/workouts/<id>`, `/sets/<id>/edit` | Ownership-checked `UPDATE` and `DELETE` on `Workouts` and `Sets`, cascading sets on workout delete | `WorkoutID` or `SetID`, updated `Weight`, `Reps`, `SetNumber`, `Notes` | Updated row display or history removal |
+| **Reports and custom SQL search** | `/reports` | Run `JOIN`, `GROUP BY`, `HAVING` reports and multi-criteria set search | Date range, min weight, muscle group, exercise query, sort key, min volume, neglected days | Weekly volume (`SUM(Weight * Reps)`), PR history, monthly counts, program sessions, matching sets |
 
 ---
 
-## 6. Non-Functional Requirements (Optional Summary)
+## 6. Non-functional requirements
 
-- **Security:** Passwords use Werkzeug PBKDF2-SHA256 hashing; all SQL uses `%s` driver parameter binding and allow-listed `ORDER BY` mappings; SQL queries scope private data by session `UserID`.
-- **Reliability:** Unreachable MySQL triggers `DatabaseConnectionError` and renders an HTTP 503 error page rather than an unhandled stack trace.
-- **Data Integrity:** All 28 columns enforce `NOT NULL`; `CHECK`, `UNIQUE`, and `FOREIGN KEY` constraints enforce valid ranges and referential integrity at the database tier.
-- **Portability:** Runs in one command via `docker compose up --build -d` or locally on Python 3.12 + MySQL 8.0.
+- **Security.** Passwords use Werkzeug PBKDF2-SHA256 hashes. SQL statements bind user values with `%s` placeholders, map sort choices through Python allow-lists, and scope private queries by session `UserID`.
+- **Reliability.** When MySQL is unreachable, `DatabaseConnectionError` renders an HTTP 503 page rather than a Python traceback.
+- **Data integrity.** All 28 columns enforce `NOT NULL`. `CHECK`, `UNIQUE`, and foreign-key constraints guard data quality at the MySQL layer.
+- **Portability.** `docker compose up --build -d` launches the full stack, with a local Python 3.12 and MySQL 8.0 fallback.
 
 ---
 
-## 7. Implementation Details
+## 7. Implementation details
 
-The codebase separates presentation (`src/`), application logic/DAO (`lib/`), SQL DDL/DML (`db/`), and automated verification (`tests/`). Below are key excerpts showing direct parameterized SQL, transaction management, and connection error handling.
+The repository splits presentation (`src/`), application logic and DAOs (`lib/`), SQL DDL and seed scripts (`db/`), and tests (`tests/`). These two code excerpts handle database transactions, driver error translation, and atomic multi-set PR evaluation through `mysql-connector-python`:
 
 ```python
-# lib/db.py — Explicit transaction lifecycle and error translation (no ORM)
+# lib/db.py, explicit transaction lifecycle and error translation without an ORM
 @contextmanager
 def transaction(dictionary: bool = True) -> Iterator[tuple]:
     conn = open_connection()
@@ -160,7 +165,7 @@ def transaction(dictionary: bool = True) -> Iterator[tuple]:
 ```
 
 ```python
-# lib/services/workout_service.py — Atomic multi-set workout insert + PR detection
+# lib/services/workout_service.py, atomic multi-set workout insert and PR detection
 with transaction() as (_, cursor):
     cursor.execute(queries.INSERT_WORKOUT, (user_id, clean_program_id, parsed_date.isoformat(), clean_notes))
     workout_id = int(cursor.lastrowid)
@@ -174,63 +179,63 @@ with transaction() as (_, cursor):
 
 ---
 
-## 8. Testing and Validation
+## 8. Testing and validation
 
-All tests run against the live Docker `mysql:8.0` container (`20 passed in 1.97s` inside Docker on `workout_tracker_demo` and `3.02s` on host `.venv` on `workout_tracker`). Full logs reside in `docs/test-log.md`.
+All 20 tests pass against the live Docker `mysql:8.0` container inside both Docker (`workout_tracker_demo`) and the host `.venv` (`workout_tracker`). Detailed command outputs live in `docs/test-log.md`.
 
-### 8.1 Seed Dataset Integrity Audit (`db/initialize_data.sql`)
+### 8.1 Seed dataset audit (`db/initialize_data.sql`)
 
 | Table | `Users` | `Exercises` | `Programs` | `Workouts` | `Sets` | `PersonalRecords` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Row Count (>= 15 required)** | 16 | 24 | 16 | 24 | 64 | 23 |
-| **NULL Values Across Columns** | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Row count (>= 15 required)** | 16 | 24 | 16 | 24 | 64 | 23 |
+| **NULL count across columns** | 0 | 0 | 0 | 0 | 0 | 0 |
 
-### 8.2 Verification Summary
+### 8.2 Verification summary
 
 | Check | Outcome | Evidence |
 | --- | --- | --- |
-| Schema & Constraint Enforcement | PASS | `Reps <= 0` rejected (`chk_sets_reps_positive`); orphan FK rejected (`1452`); `DELETE Exercises` rejected (`1451`); `DELETE Workouts` cascaded to `Sets`. |
-| Automated Test Suite (`pytest`) | PASS (20/20) | Covers CRUD on all 6 tables, PR tie-break rule, transaction rollback, cross-user HTTP & DAO isolation, SQLi immunity, and 0-NULL check. |
-| Live Docker Demo Path (x2) | PASS | Login -> Dashboard -> Exercise Filter -> Log Workout (`275 x 3` Squat PR alert) -> Edit Set -> Delete Workout -> Custom Search. |
-| MySQL Failure Resilience | PASS | Stopping MySQL (`docker compose stop mysql`) yielded HTTP `503` with `"Cannot Reach MySQL Server"`; restarting restored `200 OK`. |
+| Schema and constraint checks | PASS | `Reps <= 0` rejected by `chk_sets_reps_positive`; orphan FK rejected (`1452`); `DELETE Exercises` rejected (`1451`); `DELETE Workouts` cascaded to `Sets`. |
+| Automated test suite (`pytest`) | PASS (20 of 20) | Covers CRUD on all 6 tables, PR tie-breaks, transaction rollback, route and DAO cross-user isolation, SQL-injection safety, and zero-`NULL` checks. |
+| Live Docker demo flows | PASS | Signed in, inspected dashboard, filtered exercises, logged a `275 x 3` squat set for a PR alert, edited the set, deleted the workout, and ran a custom search. |
+| MySQL failure handling | PASS | Running `docker compose stop mysql` triggered HTTP `503` with `"Cannot Reach MySQL Server"`, and `start mysql` restored `200 OK`. |
 
 ---
 
-## 9. Challenges and Solutions
+## 9. Challenges and solutions
 
-- **Non-Nullable `Workouts.ProgramID` for Ad-Hoc Sessions:** To enforce zero `NULL` fields across all tables without losing standalone sessions, `Programs` is seeded with `"Ad-hoc Training"` (`ProgramID = 1`), assigned whenever a user does not follow a named program block.
-- **macOS Port 5000 Conflict:** macOS ControlCenter (AirPlay Receiver) listens on TCP port `5000`. Mapping `${APP_PORT:-5050}:5000` in `docker-compose.yml` prevents startup collisions while keeping the container internal port standard.
-- **Atomic Multi-Set Logging & Consistent PRs:** Logging a multi-set workout and updating `PersonalRecords` share a single `transaction()` cursor so a failed `CHECK` or `FK` constraint on a later set rolls back the entire session cleanly.
-
----
-
-## 10. Future Enhancements
-
-- Add a `Coaches` / `CoachAssignments` extension allowing coaches to review assigned lifters' workouts and volume trends.
-- Add interactive progression charts (e.g., weekly tonnage and estimated 1RM curves) on the dashboard.
-- Support `kg` / `lb` unit preferences per user and CSV/JSON workout export.
+- **Keeping `Workouts.ProgramID` non-nullable for standalone workouts.** Rather than making `ProgramID` nullable, `Programs` includes a seeded `"Ad-hoc Training"` row (`ProgramID = 1`) for standalone sessions.
+- **Avoiding macOS port 5000 conflicts.** macOS ControlCenter binds TCP port `5000`, so `docker-compose.yml` publishes `${APP_PORT:-5050}:5000` while keeping port `5000` inside the container.
+- **Keeping multi-set logs and PR updates consistent.** Inserting sets and checking `PersonalRecords` share one `transaction()` cursor, so any later `CHECK` or FK error rolls back the entire workout.
 
 ---
 
-## 11. Conclusion and Reflections
+## 10. Future enhancements
+
+- Add `Coaches` and `CoachAssignments` tables so coaches can review workouts and volume trends for assigned lifters.
+- Add interactive progression charts on the dashboard for weekly tonnage and estimated 1RM curves.
+- Support per-user `kg` and `lb` unit preferences alongside CSV and JSON workout exports.
+
+---
+
+## 11. Conclusion and individual reflections
 
 ### Conclusion
 
-The Workout Tracking Database System satisfies all functional, relational, and architectural requirements: a six-table BCNF MySQL 8.0 schema with zero `NULL` values and 15+ seeded rows per table, direct SQL CRUD and reporting through `mysql-connector-python`, a responsive three-tier Flask web interface, and 20 passing automated tests runnable via Docker Compose.
+The Workout Tracking Database System implements a six-table BCNF MySQL 8.0 schema with zero `NULL` values and at least 15 rows per table. Application code connects directly through `mysql-connector-python` without an ORM, supports full CRUD and analytical reporting across a three-tier Flask web app, and passes all 20 automated tests in Docker.
 
-### Individual Reflections
+### Individual reflections
 
-- **Sujan Nandikol Sunilkumar:** Designing the ER schema to reach Boyce–Codd Normal Form and mapping it onto a dark three-tier Flask interface showed how database constraints simplify application code. Keeping foreign keys (`ON DELETE CASCADE` and `ON DELETE RESTRICT`), `NOT NULL` defaults such as `"Ad-hoc Training"`, and user-scoped queries consistent across the UI and backend made every screen behave predictably.
-- **Arnav Gupta:** Working directly with `mysql-connector-python`, parameterized SQL queries, and deterministic seed data reinforced how transactions and schema constraints protect data quality before errors ever reach the interface. Writing the 20-test automated suite and repeatable demo reset scripts made it straightforward to verify rollback behavior, cross-user isolation, and custom multi-table reporting.
+- **Sujan Nandikol Sunilkumar.** Shaping the ER diagram to satisfy Boyce-Codd Normal Form and wiring it to the Flask dark-theme templates showed how much validation work schema rules handle on their own. Standardizing foreign keys (`ON DELETE CASCADE` and `ON DELETE RESTRICT`), `"Ad-hoc Training"` as a non-`NULL` default program, and `WHERE UserID = %s` scoping kept behavior consistent across every page.
+- **Arnav Gupta.** Writing raw `%s`-parameterized SQL directly on `mysql-connector-python` cursors gave direct control over multi-step transactions, MySQL error translation, and deterministic seed data. The 20-test suite and demo reset scripts verify rollbacks, user isolation, and multi-table reports before each push.
 
 ---
 
-## 12. Appendices (Selected Excerpts)
+## 12. Appendices
 
-Full scripts are included in the repository at `db/create_schema.sql`, `db/initialize_data.sql`, and `db/queries.sql`.
+Full scripts live in `db/create_schema.sql`, `db/initialize_data.sql`, and `db/queries.sql`.
 
 ```sql
--- Excerpt from db/create_schema.sql (Junction table Sets)
+-- Excerpt from db/create_schema.sql, Sets table definition
 CREATE TABLE Sets (
   SetID INT AUTO_INCREMENT PRIMARY KEY,
   WorkoutID INT NOT NULL, ExerciseID INT NOT NULL,
@@ -245,7 +250,7 @@ CREATE TABLE Sets (
 ```
 
 ```sql
--- Excerpt from db/queries.sql (Weekly Volume by Muscle Group)
+-- Excerpt from db/queries.sql, Weekly volume by muscle group
 SELECT YEARWEEK(w.Date, 1) AS YearWeek, e.MuscleGroup,
        COUNT(*) AS TotalSets, SUM(s.Reps) AS TotalReps, SUM(s.Weight * s.Reps) AS TotalVolume
 FROM Sets s

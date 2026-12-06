@@ -1,21 +1,19 @@
 # Workout Tracking Database System
 
-**Course:** CS 157A — Introduction to Database Management Systems, Section 04 (Fall 2026, San José State University)  
-**Instructor:** Dr. Tahereh Arabghalizi  
-**Team Members:**
-- Sujan Nandikol Sunilkumar (Student ID: `017872517`)
-- Arnav Gupta (Student ID: `018093374`)
+**Course.** CS 157A, Introduction to Database Management Systems, Section 04, Fall 2026 at San José State University.  
+**Instructor.** Dr. Tahereh Arabghalizi.  
+**Team members.** Sujan Nandikol Sunilkumar (`017872517`) and Arnav Gupta (`018093374`).
 
 ## Overview
 
-The Workout Tracking Database System is a three-tier Python and MySQL 8.0 web application for logging strength-training workouts, tracking individual sets, automatically detecting personal records (PRs), and analyzing training progress over time. Its presentation tier uses Flask 3, Jinja2, and Bootstrap 5 HTML forms; its application-logic/DAO tier uses parameterized SQL executed directly through `mysql-connector-python` (with no ORM); and its data tier runs on a six-table BCNF relational schema in MySQL 8.0 (`Users`, `Exercises`, `Programs`, `Workouts`, `Sets`, and `PersonalRecords`).
+The Workout Tracking Database System is a three-tier Python and MySQL 8.0 web application for logging strength workouts, recording sets, detecting personal records, and reviewing training progress. Flask 3 renders Jinja2 HTML pages styled with Bootstrap 5. Application logic and data access run parameterized SQL straight through `mysql-connector-python` with no ORM. Data lives in a six-table Boyce-Codd Normal Form schema in MySQL 8.0 (`Users`, `Exercises`, `Programs`, `Workouts`, `Sets`, and `PersonalRecords`).
 
 ## Prerequisites
 
-- **Recommended (Docker):** Docker Engine + Docker Compose v2 (on macOS without Docker Desktop, `colima start` provides a local account-free Docker daemon).
-- **Local fallback (without Docker for app/tests):** Python 3.12 (`uv` or `venv`) and MySQL 8.0.
+- **Recommended.** Docker Engine and Docker Compose v2. On macOS without Docker Desktop, run `colima start` for a local Docker daemon.
+- **Local fallback without Docker.** Python 3.12 (`uv` or `venv`) and MySQL 8.0.
 
-## Quick Start (Docker Compose)
+## Quick start with Docker Compose
 
 ```bash
 git clone https://github.com/arn3v/cs157a-workout-tracker.git
@@ -24,18 +22,16 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
-Open the application in your browser at:
+Open the app at `http://localhost:5050`. Host port `5050` maps to container port `5000` to avoid macOS AirPlay Receiver conflicts, and you can override `APP_PORT` in `.env`.
 
-- **URL:** `http://localhost:5050` (port `5050` is mapped to container port `5000` to avoid macOS ControlCenter / AirPlay Receiver conflicts on port `5000`; override `APP_PORT` in `.env` if needed).
+### Seeded demo accounts
 
-### Seeded Demo Accounts
+All 16 seeded lifters share the password **`demo1234`**, stored as PBKDF2-SHA256 hashes.
 
-All 16 seeded fictional lifters share the demo password **`demo1234`** (stored as PBKDF2-SHA256 hashes):
+- **Primary demo user.** `alex.rivera@example.com` and `demo1234`. Includes 14 logged workouts from September to November 2026 and PR progressions for Squat, Bench, Deadlift, and Overhead Press.
+- **Isolation check user.** `maya.lin@example.com` and `demo1234`. Provides a separate history to test user-scoped SQL queries.
 
-- **Primary Demo User:** `alex.rivera@example.com` / `demo1234` (14 logged workouts across Sept–Nov 2026 and progressive Squat, Bench, Deadlift, and OHP PRs)
-- **Isolation Check User:** `maya.lin@example.com` / `demo1234` (separate workout history used to verify user-scoped SQL queries)
-
-## Architecture & Directory Layout
+## Architecture and directory layout
 
 ```text
 cs157a-workout-tracker/
@@ -63,23 +59,23 @@ cs157a-workout-tracker/
   tests/                   # Automated pytest suite (DAO, constraints, security, Flask routes)
   docs/                    # ER diagram, BCNF write-up, report, slide outline, demo & test logs
   scripts/
-    docker_init.sh         # First-boot container initializer for schema + seed data
-    init_db.sh             # Disposable demo database reset script (targets workout_tracker_demo)
+    docker_init.sh         # First-boot container initializer for schema and seed data
+    init_db.sh             # Disposable demo database reset script targeting workout_tracker_demo
 ```
 
-## Dependencies & Database Configuration
+## Dependencies and database configuration
 
-### Python Dependencies (`requirements.txt`)
+### Python dependencies (`requirements.txt`)
 
-- `Flask>=3.0,<4.0` — HTTP routing and Jinja2 HTML rendering
-- `mysql-connector-python>=8.4,<10.0` — Direct MySQL 8.0 driver (parameterized `%s` cursors; no ORM)
-- `python-dotenv>=1.0,<2.0` — Loads `.env` environment settings
-- `Werkzeug>=3.0,<4.0` — `pbkdf2:sha256` password hashing and verification
-- `pytest>=8.0,<9.0` — Automated test runner
+- `Flask>=3.0,<4.0` handles HTTP routing and Jinja2 HTML rendering.
+- `mysql-connector-python>=8.4,<10.0` connects directly to MySQL 8.0 with parameterized `%s` cursors and no ORM.
+- `python-dotenv>=1.0,<2.0` loads `.env` environment settings.
+- `Werkzeug>=3.0,<4.0` provides `pbkdf2:sha256` password hashing and verification.
+- `pytest>=8.0,<9.0` runs the automated test suite.
 
-### Environment Variables (`.env`)
+### Environment variables (`.env`)
 
-Copy `.env.example` to `.env` (never commit `.env` to Git):
+Copy `.env.example` to `.env`, and never commit `.env` to Git.
 
 | Variable | Default in `.env.example` | Purpose |
 | --- | --- | --- |
@@ -92,15 +88,15 @@ Copy `.env.example` to `.env` (never commit `.env` to Git):
 | `FLASK_SECRET_KEY` | `replace-with-a-random-secret-key` | Flask signed session cookie key |
 | `APP_PORT` | `5050` | Host port mapped to container port `5000` |
 
-### Paths & Permissions
+### Paths and permissions
 
-- Shell scripts `scripts/init_db.sh` and `scripts/docker_init.sh` require execute permission (`chmod +x scripts/*.sh`).
-- Docker Compose mounts `./db` read-only at `/opt/db` and `./scripts/docker_init.sh` read-only into `/docker-entrypoint-initdb.d/01_init.sh`.
+- Shell scripts `scripts/init_db.sh` and `scripts/docker_init.sh` need execute permission (`chmod +x scripts/*.sh`).
+- Docker Compose mounts `./db` read-only at `/opt/db` and `./scripts/docker_init.sh` read-only at `/docker-entrypoint-initdb.d/01_init.sh`.
 - MySQL data persists in the named Docker volume `mysql_data`.
 
-## Local MySQL Fallback (Running App Outside Docker)
+## Local MySQL setup outside Docker
 
-If running against a local MySQL 8.0 installation instead of Docker:
+Follow these steps when running against a local MySQL 8.0 install instead of Docker:
 
 1. Start local MySQL 8.0 and create the `workout_app` user with privileges on `workout_tracker.*`:
    ```sql
@@ -108,7 +104,7 @@ If running against a local MySQL 8.0 installation instead of Docker:
    GRANT ALL PRIVILEGES ON workout_tracker.* TO 'workout_app'@'localhost';
    FLUSH PRIVILEGES;
    ```
-2. Load schema and seed data:
+2. Load the schema and seed data:
    ```bash
    mysql -u root -p < db/create_schema.sql
    mysql -u root -p workout_tracker < db/initialize_data.sql
@@ -122,48 +118,47 @@ If running against a local MySQL 8.0 installation instead of Docker:
    python -m src.app
    ```
 
-## Resetting the Disposable Demo Database
+## Resetting the disposable demo database
 
-`scripts/init_db.sh` preserves the app's PR history behavior and refuses to wipe non-demo databases (such as `workout_tracker`). To reset the disposable `workout_tracker_demo` database back to the clean seeded state (`Back Squat` PR at `265.00 lb x 3`) and run the demo app against it:
+`scripts/init_db.sh` refuses to wipe non-demo databases such as `workout_tracker`. Run this command to reset `workout_tracker_demo` back to the seeded baseline, where Alex's best `Back Squat` PR is `265.00 lb x 3`, and start the demo app against it:
 
 ```bash
 ./scripts/init_db.sh && docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 ```
 
-To switch the container back to the primary `workout_tracker` database:
+Switch the container back to the primary `workout_tracker` database:
 
 ```bash
 docker compose up -d
 ```
 
-Or rebuild the Docker volume from scratch:
+Rebuild the Docker volume from scratch:
 
 ```bash
 docker compose down -v
 docker compose up --build -d
 ```
 
-## Running Automated Tests
+## Running automated tests
 
-With MySQL running (via `docker compose up -d mysql` or local MySQL):
+Start MySQL with `docker compose up -d mysql` or local MySQL, then run the host test suite:
 
 ```bash
-# Using local Python 3.12 virtual environment
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q
 ```
 
-Or run `pytest` inside the running `app` container:
+Alternatively, run `pytest` inside the `app` container:
 
 ```bash
 docker compose exec app pytest -q
 ```
 
-## Schema Overview (BCNF)
+## BCNF schema overview
 
-All six tables satisfy Boyce–Codd Normal Form (BCNF), disallow `NULL` on every column (`NOT NULL`), and are populated with at least 15 rows per table:
+All six tables satisfy Boyce-Codd Normal Form, mark every column `NOT NULL`, and contain at least 15 seeded rows:
 
 - **`Users`** (`UserID` PK, `Name`, `Email` UNIQUE, `PasswordHash`)
 - **`Exercises`** (`ExerciseID` PK, `Name`, `MuscleGroup`, `Equipment`, UNIQUE `(Name, Equipment)`)
@@ -172,10 +167,10 @@ All six tables satisfy Boyce–Codd Normal Form (BCNF), disallow `NULL` on every
 - **`Sets`** (`SetID` PK, `WorkoutID` FK ON DELETE CASCADE, `ExerciseID` FK ON DELETE RESTRICT, `SetNumber`, `Weight`, `Reps`, UNIQUE `(WorkoutID, ExerciseID, SetNumber)`)
 - **`PersonalRecords`** (`RecordID` PK, `UserID` FK, `ExerciseID` FK, `Weight`, `Reps`, `DateAchieved`)
 
-See the rendered ER diagram at [docs/er-diagram.png](docs/er-diagram.png) and full DDL in [db/create_schema.sql](db/create_schema.sql).
+See the ER diagram at [docs/er-diagram.png](docs/er-diagram.png) and the DDL at [db/create_schema.sql](docs/create_schema.sql).
 
-## Known Limitations
+## Known limitations
 
-- **Coach role out of scope:** The proposal mentioned a secondary coach role, which has no table in the ER diagram and is deferred to future work.
-- **PR milestone history persistence:** Editing or deleting an older set does not retroactively delete existing `PersonalRecords` milestone rows; users can manage individual PR entries from the Personal Records page if correcting an errant milestone.
-- **Volume unit convention:** Weights are stored numerically as entered (`DECIMAL(6,2)`), assuming consistent pounds (`lb`) across a user's logged sessions.
+- **Coach role out of scope.** The proposal mentioned a secondary coach role, which has no table in the ER diagram and remains future work.
+- **PR milestone history persistence.** Editing or deleting an older set leaves existing `PersonalRecords` rows intact. Lifters can delete incorrect milestones on the Personal Records page.
+- **Volume unit convention.** Weights save as entered (`DECIMAL(6,2)`) and assume consistent pounds across sessions.
