@@ -160,3 +160,33 @@ def test_unreachable_mysql_renders_clean_503_error(client, monkeypatch):
     health_resp = client.get("/health")
     assert health_resp.status_code == 503
     assert health_resp.get_json()["status"] == "degraded"
+
+
+def test_invalid_set_form_inputs_flash_without_500(client):
+    """Out-of-range set weight or reps re-renders the form with a flash message, never HTTP 500."""
+    _login(client, "alex.rivera@example.com", "demo1234")
+    weight_msg = "Set weight must be between 0.00 and 9999.99."
+    reps_msg = "Set reps must be between 1 and 2147483647."
+
+    bad_rows = [
+        ("NaN", "5", weight_msg),
+        ("-0.001", "5", weight_msg),
+        ("135.00", "2147483648", reps_msg),
+    ]
+    for weight, reps, expected in bad_rows:
+        resp = client.post(
+            "/workouts/new",
+            data={
+                "date": "2026-12-06",
+                "program_id": "1",
+                "notes": "Pytest invalid set input",
+                "exercise_id[]": ["1"],
+                "weight[]": [weight],
+                "reps[]": [reps],
+            },
+            follow_redirects=True,
+        )
+        assert resp.status_code == 200
+        html = resp.get_data(as_text=True)
+        assert expected in html
+        assert "Logged workout with" not in html
