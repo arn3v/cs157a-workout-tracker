@@ -10,7 +10,12 @@ from lib import queries
 from lib.db import transaction
 from lib.exceptions import NotFoundError, ValidationError
 from lib.repositories import sets_repo, workouts_repo
-from lib.services.pr_service import evaluate_and_record_pr
+from lib.services.pr_service import (
+    evaluate_and_record_pr,
+    prune_orphaned_prs,
+    reconcile_best_prs_from_sets,
+    sync_pr_dates_for_workout,
+)
 
 
 def parse_workout_date(raw_date: str | date) -> date:
@@ -57,8 +62,8 @@ def parse_set_values(raw_exercise_id, raw_weight, raw_reps, raw_set_number=None)
         set_number = int(raw_set_number)
     except (TypeError, ValueError) as exc:
         raise ValidationError("Set number must be a positive integer.") from exc
-    if set_number <= 0:
-        raise ValidationError("Set number must be greater than zero.")
+    if set_number <= 0 or set_number > 2_147_483_647:
+        raise ValidationError("Set number must be between 1 and 2147483647.")
     return exercise_id, weight, reps, set_number
 
 
@@ -186,37 +191,105 @@ def update_set_for_user(
             queries.UPDATE_SET_FOR_USER,
             (ex_id, set_number, weight, reps, set_id, user_id),
         )
+
+        old_tuple = (
+            int(existing["ExerciseID"]),
+            Decimal(str(existing["Weight"])),
+            int(existing["Reps"]),
+            existing["WorkoutDate"],
+        )
+        affected: set[int] = set()
+        if (old_tuple[0], old_tuple[1], old_tuple[2]) != (ex_id, weight, reps):
+            affected = prune_orphaned_prs(cursor, user_id, [old_tuple])
+
         new_pr = evaluate_and_record_pr(
             cursor, user_id, ex_id, weight, reps, existing["WorkoutDate"]
         )
+        if affected:
+            reconcile_best_prs_from_sets(cursor, user_id, affected | {ex_id})
 
     return {"WorkoutID": existing["WorkoutID"], "SetID": set_id, "NewPR": new_pr}
 
 
 def delete_set_for_user(user_id: int, set_id: int) -> int:
-    """Delete a set owned by user_id and return its parent WorkoutID."""
-    existing = sets_repo.get_by_id_for_user(set_id, user_id)
-    if not existing:
-        raise NotFoundError("Set not found.")
-    sets_repo.delete_for_user(set_id, user_id)
+    """Delete a set owned by user_id, clean up orphaned PRs, and return its WorkoutID."""
+    with transaction() as (_, cursor):
+        cursor.execute(queries.SELECT_SET_BY_ID_FOR_USER, (set_id, user_id))
+        existing = cursor.fetchone()
+        if not existing:
+            raise NotFoundError("Set not found.")
+
+        cursor.execute(queries.DELETE_SET_FOR_USER, (set_id, user_id))
+        affected = prune_orphaned_prs(
+            cursor,
+            user_id,
+            [
+                (
+                    int(existing["ExerciseID"]),
+                    Decimal(str(existing["Weight"])),
+                    int(existing["Reps"]),
+                    existing["WorkoutDate"],
+                )
+            ],
+        )
+        reconcile_best_prs_from_sets(cursor, user_id, affected)
+
     return int(existing["WorkoutID"])
 
 
 def update_workout_for_user(
     user_id: int, workout_id: int, program_id: int, raw_date: str, notes: str
 ) -> None:
-    """Update workout metadata if owned by user_id."""
+    """Update workout metadata if owned by user_id and sync PR dates on date change."""
     parsed_date = parse_workout_date(raw_date)
     clean_notes = (notes or "").strip()
     if not clean_notes:
         raise ValidationError("Workout notes are required.")
-    if not workouts_repo.update_for_user(
-        workout_id, user_id, int(program_id), parsed_date.isoformat(), clean_notes
-    ):
-        raise NotFoundError("Workout not found.")
+    if len(clean_notes) > 255:
+        raise ValidationError("Workout notes must be 255 characters or fewer.")
+    try:
+        clean_program_id = int(program_id)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError("Please choose a valid training program.") from exc
+
+    with transaction() as (_, cursor):
+        cursor.execute(queries.SELECT_WORKOUT_BY_ID_FOR_USER, (workout_id, user_id))
+        existing = cursor.fetchone()
+        if not existing:
+            raise NotFoundError("Workout not found.")
+
+        cursor.execute(queries.SELECT_PROGRAM_BY_ID, (clean_program_id,))
+        if not cursor.fetchone():
+            raise ValidationError("Selected training program does not exist.")
+
+        sets_snapshot: list[tuple[int, Decimal, int, date]] = []
+        if existing["Date"] != parsed_date:
+            cursor.execute(queries.SELECT_SETS_FOR_WORKOUT_PR_SYNC, (workout_id, user_id))
+            sets_snapshot = [
+                (int(r["ExerciseID"]), Decimal(str(r["Weight"])), int(r["Reps"]), r["WorkoutDate"])
+                for r in cursor.fetchall()
+            ]
+
+        cursor.execute(
+            queries.UPDATE_WORKOUT_FOR_USER,
+            (clean_program_id, parsed_date.isoformat(), clean_notes, workout_id, user_id),
+        )
+        if sets_snapshot:
+            sync_pr_dates_for_workout(cursor, user_id, sets_snapshot, parsed_date)
 
 
 def delete_workout_for_user(user_id: int, workout_id: int) -> None:
-    """Delete a workout owned by user_id (cascading to its child sets)."""
-    if not workouts_repo.delete_for_user(workout_id, user_id):
-        raise NotFoundError("Workout not found.")
+    """Delete a workout owned by user_id, cascade child sets, and clean up orphaned PRs."""
+    with transaction() as (_, cursor):
+        cursor.execute(queries.SELECT_SETS_FOR_WORKOUT_PR_SYNC, (workout_id, user_id))
+        removed_sets = [
+            (int(r["ExerciseID"]), Decimal(str(r["Weight"])), int(r["Reps"]), r["WorkoutDate"])
+            for r in cursor.fetchall()
+        ]
+        cursor.execute(queries.DELETE_WORKOUT_FOR_USER, (workout_id, user_id))
+        if cursor.rowcount == 0:
+            raise NotFoundError("Workout not found.")
+
+        if removed_sets:
+            affected = prune_orphaned_prs(cursor, user_id, removed_sets)
+            reconcile_best_prs_from_sets(cursor, user_id, affected)

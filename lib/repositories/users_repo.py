@@ -41,6 +41,10 @@ def create(name: str, email: str, password_hash: str) -> int:
     clean_email = (email or "").strip().lower()
     if not clean_name or not clean_email or not password_hash:
         raise ValidationError("Name, email, and password hash are required.")
+    if len(clean_name) > 100:
+        raise ValidationError("Name must be 100 characters or fewer.")
+    if len(clean_email) > 255:
+        raise ValidationError("Email must be 255 characters or fewer.")
 
     with transaction() as (_, cursor):
         cursor.execute(queries.INSERT_USER, (clean_name, clean_email, password_hash))
@@ -53,8 +57,12 @@ def update_profile(user_id: int, name: str, email: str) -> bool:
     clean_email = (email or "").strip().lower()
     if not clean_name:
         raise ValidationError("Name cannot be empty.")
+    if len(clean_name) > 100:
+        raise ValidationError("Name must be 100 characters or fewer.")
     if not clean_email or "@" not in clean_email:
         raise ValidationError("A valid email address is required.")
+    if len(clean_email) > 255:
+        raise ValidationError("Email must be 255 characters or fewer.")
 
     with transaction() as (_, cursor):
         cursor.execute(queries.UPDATE_USER_PROFILE, (clean_name, clean_email, user_id))

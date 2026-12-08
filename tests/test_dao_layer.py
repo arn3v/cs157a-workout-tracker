@@ -163,25 +163,31 @@ def test_workout_sets_pr_crud_and_cascade_delete():
         assert len(detail["sets"]) == 2
         first_set_id = detail["sets"][0]["SetID"]
 
-        # Update workout header and add a third set.
-        update_workout_for_user(user_id, workout_id, 1, "2026-11-28", "Updated notes")
+        # Update workout header (including date) and verify PR DateAchieved syncs.
+        update_workout_for_user(user_id, workout_id, 1, "2026-11-29", "Updated notes")
+        synced_prs = personal_records_repo.list_history_for_exercise(user_id, 1)
+        assert all(str(r["DateAchieved"]) == "2026-11-29" for r in synced_prs)
+
         added = add_set_to_workout(user_id, workout_id, 1, "215", "3")
         assert added["SetNumber"] == 3
         assert added["NewPR"] is not None
 
-        # Edit first set weight and verify PR triggers for higher weight.
+        # Edit first set weight and verify PR triggers for higher weight and drops old 200x5 PR.
         edit_res = update_set_for_user(user_id, first_set_id, 1, 1, "220", "2")
         assert edit_res["NewPR"] is not None
+        mid_prs = personal_records_repo.list_history_for_exercise(user_id, 1)
+        assert all(not (Decimal(str(r["Weight"])) == Decimal("200.00") and r["Reps"] == 5) for r in mid_prs)
 
         # Delete second set individually.
         second_set_id = detail["sets"][1]["SetID"]
         assert delete_set_for_user(user_id, second_set_id) == workout_id
 
-        # Delete workout (cascades remaining sets) and verify gone.
+        # Delete workout (cascades remaining sets and cleans up orphaned PRs) and verify gone.
         delete_workout_for_user(user_id, workout_id)
         workout_id = None
         with pytest.raises(NotFoundError):
             get_workout_detail_for_user(result["WorkoutID"], user_id)
+        assert personal_records_repo.list_history_for_exercise(user_id, 1) == []
     finally:
         if workout_id is not None:
             workouts_repo.delete_for_user(workout_id, user_id)
@@ -270,3 +276,7 @@ def test_validation_rejects_invalid_inputs():
                 notes="Valid notes",
                 sets_payload=[{"exercise_id": 1, "weight": bad_weight, "reps": bad_reps}],
             )
+    with pytest.raises(ValidationError):
+        update_workout_for_user(1, 1, "not-an-id", "2026-11-28", "Valid notes")
+    with pytest.raises(ValidationError):
+        programs_repo.create("Overflow Program", 2_147_483_648)

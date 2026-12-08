@@ -84,10 +84,16 @@ def _validate_exercise_fields(name: str, muscle_group: str, equipment: str) -> t
     clean_equipment = (equipment or "").strip()
     if not clean_name:
         raise ValidationError("Exercise name is required.")
+    if len(clean_name) > 100:
+        raise ValidationError("Exercise name must be 100 characters or fewer.")
     if not clean_muscle:
         raise ValidationError("Muscle group is required.")
+    if len(clean_muscle) > 50:
+        raise ValidationError("Muscle group must be 50 characters or fewer.")
     if not clean_equipment:
         raise ValidationError("Equipment is required.")
+    if len(clean_equipment) > 50:
+        raise ValidationError("Equipment must be 50 characters or fewer.")
     return clean_name, clean_muscle, clean_equipment
 
 

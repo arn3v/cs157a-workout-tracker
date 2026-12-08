@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 
 from lib.db import check_connection
 from lib.exceptions import DatabaseConnectionError, DatabaseError
@@ -47,6 +47,14 @@ def create_app(test_config: dict | None = None) -> Flask:
         fmt_num=fmt_num,
         fmt_weight=fmt_weight,
     )
+
+    @app.after_request
+    def _prevent_stale_page_cache(response):
+        """Prevent browser back/forward cache from showing deleted workouts or stale PRs."""
+        if not request.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+            response.headers["Pragma"] = "no-cache"
+        return response
 
     @app.route("/health")
     def health():

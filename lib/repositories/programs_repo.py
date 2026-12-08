@@ -32,12 +32,14 @@ def _validate_program(name: str, duration_weeks: int) -> tuple[str, int]:
     clean_name = (name or "").strip()
     if not clean_name:
         raise ValidationError("Program name is required.")
+    if len(clean_name) > 100:
+        raise ValidationError("Program name must be 100 characters or fewer.")
     try:
         weeks = int(duration_weeks)
     except (TypeError, ValueError) as exc:
         raise ValidationError("Duration weeks must be a positive integer.") from exc
-    if weeks <= 0:
-        raise ValidationError("Duration weeks must be greater than zero.")
+    if weeks <= 0 or weeks > 2_147_483_647:
+        raise ValidationError("Duration weeks must be between 1 and 2147483647.")
     return clean_name, weeks
 
 

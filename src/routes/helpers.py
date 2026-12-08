@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import wraps
+import math
 
 from flask import flash, redirect, session, url_for
 
@@ -39,14 +40,15 @@ def parse_optional_int(raw_value: str | None) -> int | None:
 
 
 def parse_optional_float(raw_value: str | None) -> float | None:
-    """Parse an optional form/query float parameter, returning None when blank."""
+    """Parse an optional finite float parameter, returning None when blank or non-finite."""
     clean = (raw_value or "").strip()
     if not clean:
         return None
     try:
-        return float(clean)
+        value = float(clean)
     except ValueError:
         return None
+    return value if math.isfinite(value) else None
 
 
 def resolve_pr_exercise_id(

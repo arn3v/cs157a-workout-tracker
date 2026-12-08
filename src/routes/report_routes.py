@@ -67,8 +67,10 @@ def index():
     if program_id is None and programs:
         program_id = programs[0]["ProgramID"]
 
-    min_volume = parse_optional_float(request.args.get("min_volume")) or 0.0
-    neglected_days = parse_optional_int(request.args.get("neglected_days")) or 21
+    raw_min_volume = parse_optional_float(request.args.get("min_volume"))
+    min_volume = max(0.0, raw_min_volume) if raw_min_volume is not None else 0.0
+    raw_days = parse_optional_int(request.args.get("neglected_days"))
+    neglected_days = min(max(raw_days, 1), 3650) if raw_days is not None and raw_days > 0 else 21
 
     custom_sets = reports_repo.custom_search_sets(
         user_id=user_id,

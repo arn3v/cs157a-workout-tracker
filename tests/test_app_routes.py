@@ -37,6 +37,7 @@ def test_full_demo_flow_through_flask_ui(client):
     # 1. Login as Alex Rivera
     login_resp = _login(client, "alex.rivera@example.com", "demo1234")
     assert login_resp.status_code == 200
+    assert "no-store" in login_resp.headers.get("Cache-Control", "")
     assert b"Training Dashboard" in login_resp.data
     assert b"Back Squat" in login_resp.data
 
@@ -114,14 +115,23 @@ def test_full_demo_flow_through_flask_ui(client):
     assert f"Workout #{workout_id} and its sets were deleted.".encode() in del_resp.data
     assert b"Pytest UI demo session" not in del_resp.data
 
-    # Clean up the PR created during the test so seed state stays identical
+    # Deleting the workout must automatically clean up orphaned PRs from that session
     post_prs = {
         r["RecordID"] for r in personal_records_repo.list_history_for_exercise(1, 1)
     }
-    for extra_pr_id in post_prs - pre_prs:
-        personal_records_repo.delete_for_user(extra_pr_id, 1)
+    assert post_prs == pre_prs
 
-    # 4. Reports and custom SQL search
+    dash_after_del = client.get("/dashboard")
+    assert dash_after_del.status_code == 200
+    assert b"Pytest UI demo session" not in dash_after_del.data
+    assert b"275.00 lb x 3" not in dash_after_del.data
+    assert b"270.00 lb x 3" not in dash_after_del.data
+    assert b"265.00 lb x 3" in dash_after_del.data
+
+    # 4. Reports and custom SQL search (plus non-finite query param resilience)
+    bad_rep = client.get("/reports?min_weight=NaN&min_volume=inf&neglected_days=-5")
+    assert bad_rep.status_code == 200
+
     rep_resp = client.get(
         "/reports?date_from=2026-10-01&min_weight=200&muscle_group=Legs&sort_by=weight_desc"
     )

@@ -222,6 +222,33 @@ DELETE_SET_FOR_USER = """
     WHERE s.SetID = %s AND w.UserID = %s
 """
 
+SELECT_SETS_FOR_WORKOUT_PR_SYNC = """
+    SELECT s.ExerciseID, s.Weight, s.Reps, w.Date AS WorkoutDate
+    FROM Sets s
+    JOIN Workouts w ON s.WorkoutID = w.WorkoutID
+    WHERE s.WorkoutID = %s AND w.UserID = %s
+"""
+
+SELECT_BEST_SET_FOR_USER_EXERCISE = """
+    SELECT s.Weight, s.Reps, w.Date AS WorkoutDate
+    FROM Sets s
+    JOIN Workouts w ON s.WorkoutID = w.WorkoutID
+    WHERE w.UserID = %s AND s.ExerciseID = %s
+    ORDER BY s.Weight DESC, s.Reps DESC, w.Date DESC, s.SetID DESC
+    LIMIT 1
+"""
+
+COUNT_MATCHING_SETS_FOR_PR = """
+    SELECT COUNT(*) AS MatchCount
+    FROM Sets s
+    JOIN Workouts w ON s.WorkoutID = w.WorkoutID
+    WHERE w.UserID = %s
+      AND s.ExerciseID = %s
+      AND s.Weight = %s
+      AND s.Reps = %s
+      AND w.Date = %s
+"""
+
 # ---------------------------------------------------------------------------
 # PersonalRecords CRUD & Automatic PR Evaluation
 # ---------------------------------------------------------------------------
@@ -286,6 +313,25 @@ UPDATE_PERSONAL_RECORD_FOR_USER = """
 DELETE_PERSONAL_RECORD_FOR_USER = """
     DELETE FROM PersonalRecords
     WHERE RecordID = %s AND UserID = %s
+"""
+
+DELETE_MATCHING_PERSONAL_RECORDS = """
+    DELETE FROM PersonalRecords
+    WHERE UserID = %s
+      AND ExerciseID = %s
+      AND Weight = %s
+      AND Reps = %s
+      AND DateAchieved = %s
+"""
+
+UPDATE_MATCHING_PERSONAL_RECORD_DATE = """
+    UPDATE PersonalRecords
+    SET DateAchieved = %s
+    WHERE UserID = %s
+      AND ExerciseID = %s
+      AND Weight = %s
+      AND Reps = %s
+      AND DateAchieved = %s
 """
 
 # ---------------------------------------------------------------------------

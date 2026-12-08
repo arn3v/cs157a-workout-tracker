@@ -172,5 +172,4 @@ See the ER diagram at [docs/er-diagram.png](docs/er-diagram.png) and the DDL at 
 ## Known limitations
 
 - **Coach role out of scope.** The proposal mentioned a secondary coach role, which has no table in the ER diagram and remains future work.
-- **PR milestone history persistence.** Editing or deleting an older set leaves existing `PersonalRecords` rows intact. Lifters can delete incorrect milestones on the Personal Records page.
 - **Volume unit convention.** Weights save as entered (`DECIMAL(6,2)`) and assume consistent pounds across sessions.
