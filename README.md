@@ -57,7 +57,7 @@ cs157a-workout-tracker/
     initialize_data.sql    # Official seed script (>= 15 rows per table, zero NULL columns)
     queries.sql            # Runnable verification, report, and custom search SQL queries
   tests/                   # Automated pytest suite (DAO, constraints, security, Flask routes)
-  docs/                    # ER diagram, BCNF write-up, report, slide outline, demo & test logs
+  docs/                    # ER diagram, architecture diagram, BCNF write-up, final report, and test log
   scripts/
     docker_init.sh         # First-boot container initializer for schema and seed data
     init_db.sh             # Disposable demo database reset script targeting workout_tracker_demo

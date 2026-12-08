@@ -165,3 +165,12 @@ tests/test_seed_and_security.py::test_sql_injection_payloads_are_neutralized PAS
 
 ============================== 21 passed in 3.50s ==============================
 ```
+
+---
+
+## 9. PR Reconciliation, Cache-Control, and Final Submission Checks (2026-12-07)
+
+- Scope: Added transactional PR pruning and next-best set reconciliation when workouts or sets are edited or deleted (`lib/services/pr_service.py`, `lib/services/workout_service.py`), added `Cache-Control: no-store` on HTML responses (`src/app.py`), and hardened non-finite float and 32-bit `INT` / string-length bounds across `/reports` and repositories.
+- Container pytest (`workout_tracker_demo`): `docker compose exec -T app python -m pytest -v` reported **21 passed in 2.38s**.
+- Host pytest (`workout_tracker`): `.venv/bin/python -m pytest -v` reported **21 passed in 2.48s**.
+- Live browser check: Logged a new `Back Squat` PR (`275.00 lb x 3`), edited the set (`280.00 lb x 3`), deleted the workout, and confirmed `/dashboard` immediately returned to the baseline `265.00 lb x 3` PR with no ghost entries.
