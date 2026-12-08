@@ -181,7 +181,7 @@ with transaction() as (_, cursor):
 
 ## 8. Testing and validation
 
-All 20 tests pass against the live Docker `mysql:8.0` container inside both Docker (`workout_tracker_demo`) and the host `.venv` (`workout_tracker`). Detailed command outputs live in `docs/test-log.md`.
+All 21 tests pass against the live Docker `mysql:8.0` container inside both Docker (`workout_tracker_demo`) and the host `.venv` (`workout_tracker`). Detailed command outputs live in `docs/test-log.md`.
 
 ### 8.1 Seed dataset audit (`db/initialize_data.sql`)
 
@@ -195,7 +195,7 @@ All 20 tests pass against the live Docker `mysql:8.0` container inside both Dock
 | Check | Outcome | Evidence |
 | --- | --- | --- |
 | Schema and constraint checks | PASS | `Reps <= 0` rejected by `chk_sets_reps_positive`; orphan FK rejected (`1452`); `DELETE Exercises` rejected (`1451`); `DELETE Workouts` cascaded to `Sets`. |
-| Automated test suite (`pytest`) | PASS (20 of 20) | Covers CRUD on all 6 tables, PR tie-breaks, transaction rollback, route and DAO cross-user isolation, SQL-injection safety, and zero-`NULL` checks. |
+| Automated test suite (`pytest`) | PASS (21 of 21) | Covers CRUD on all 6 tables, PR tie-breaks, transaction rollback, route and DAO cross-user isolation, SQL-injection safety, and zero-`NULL` checks. |
 | Live Docker demo flows | PASS | Signed in, inspected dashboard, filtered exercises, logged a `275 x 3` squat set for a PR alert, edited the set, deleted the workout, and ran a custom search. |
 | MySQL failure handling | PASS | Running `docker compose stop mysql` triggered HTTP `503` with `"Cannot Reach MySQL Server"`, and `start mysql` restored `200 OK`. |
 
@@ -221,12 +221,12 @@ All 20 tests pass against the live Docker `mysql:8.0` container inside both Dock
 
 ### Conclusion
 
-The Workout Tracking Database System implements a six-table BCNF MySQL 8.0 schema with zero `NULL` values and at least 15 rows per table. Application code connects directly through `mysql-connector-python` without an ORM, supports full CRUD and analytical reporting across a three-tier Flask web app, and passes all 20 automated tests in Docker.
+The Workout Tracking Database System implements a six-table BCNF MySQL 8.0 schema with zero `NULL` values and at least 15 rows per table. Application code connects directly through `mysql-connector-python` without an ORM, supports full CRUD and analytical reporting across a three-tier Flask web app, and passes all 21 automated tests in Docker.
 
 ### Individual reflections
 
 - **Sujan Nandikol Sunilkumar.** Shaping the ER diagram to satisfy Boyce-Codd Normal Form and wiring it to the Flask dark-theme templates showed how much validation work schema rules handle on their own. Standardizing foreign keys (`ON DELETE CASCADE` and `ON DELETE RESTRICT`), `"Ad-hoc Training"` as a non-`NULL` default program, and `WHERE UserID = %s` scoping kept behavior consistent across every page.
-- **Arnav Gupta.** Writing raw `%s`-parameterized SQL directly on `mysql-connector-python` cursors gave direct control over multi-step transactions, MySQL error translation, and deterministic seed data. The 20-test suite and demo reset scripts verify rollbacks, user isolation, and multi-table reports before each push.
+- **Arnav Gupta.** Writing raw `%s`-parameterized SQL directly on `mysql-connector-python` cursors gave direct control over multi-step transactions, MySQL error translation, and deterministic seed data. The 21-test suite and demo reset scripts verify rollbacks, user isolation, and multi-table reports before each push.
 
 ---
 
